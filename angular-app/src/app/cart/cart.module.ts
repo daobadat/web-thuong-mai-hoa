@@ -12,14 +12,14 @@ import { QrPaymentComponent } from './qr-payment/qr-payment.component';
   declarations: [
     CartPageComponent,
     CheckoutPageComponent,
-    OrderTrackingPageComponent,
-    QrPaymentComponent
+    OrderTrackingPageComponent
   ],
   imports: [
     CommonModule,
     FormsModule,
     CartRoutingModule,
-    SharedModule
+    SharedModule,
+    QrPaymentComponent
   ]
 })
 export class CartModule { }

@@ -91,6 +91,18 @@ const orderController = {
       return responseUtils.error(res, err.message);
     }
   },
+
+  cancel: async (req, res) => {
+    try {
+      const order = await orderService.cancelUserOrder(req.params.id, req.user.userId);
+      analyticsService.clearCache();
+      return responseUtils.ok(res, order);
+    } catch (err) {
+      if (err.statusCode === 404) return responseUtils.notFound(res);
+      if (err.statusCode === 400) return responseUtils.invalidated(res, { message: err.message });
+      return responseUtils.error(res, err.message);
+    }
+  },
 };
 
 module.exports = orderController;

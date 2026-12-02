@@ -8,7 +8,7 @@ describe('QrPaymentComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [QrPaymentComponent]
+      imports: [QrPaymentComponent]
     })
     .compileComponents();
 

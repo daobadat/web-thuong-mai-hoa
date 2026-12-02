@@ -38,6 +38,9 @@ export class CheckoutPageComponent implements OnInit {
   isPendingPayment = false;
   orderNumber = '';
   qrCodeUrl = '';
+  expiresAt: string | null = null;
+
+  private readonly pendingQrStorageKey = 'kflower_pending_qr_order';
 
   orderApiService = inject(OrderApiService);
 
@@ -48,6 +51,40 @@ export class CheckoutPageComponent implements OnInit {
   ngOnInit() {
     const today = new Date();
     this.deliveryDate = today.toISOString().split('T')[0];
+
+    const pendingRaw = sessionStorage.getItem(this.pendingQrStorageKey);
+    if (pendingRaw) {
+      try {
+        const pending = JSON.parse(pendingRaw);
+        if (pending?.orderNumber && pending?.qrUrl) {
+          this.isPendingPayment = true;
+          this.orderNumber = pending.orderNumber;
+          this.qrCodeUrl = pending.qrUrl;
+          this.finalTotal = Number(pending.amount) || 0;
+          this.expiresAt = pending.expiresAt || null;
+          if (pending.name) this.name = pending.name;
+          if (pending.phone) this.phone = pending.phone;
+          if (pending.deliveryDate) this.deliveryDate = pending.deliveryDate;
+
+          this.orderApiService.getPaymentStatus(pending.orderNumber).subscribe({
+            next: (res: any) => {
+              const st = res?.data;
+              if (st?.payment_status === 'paid') {
+                this.handlePaymentSuccess();
+              } else if (st?.payment_status === 'expired' || st?.status === 'cancelled') {
+                sessionStorage.removeItem(this.pendingQrStorageKey);
+                this.isPendingPayment = false;
+              }
+            },
+            error: () => {}
+          });
+          return;
+        }
+      } catch (_) {
+        sessionStorage.removeItem(this.pendingQrStorageKey);
+      }
+    }
+
     if (this.cartService.cartItems().length === 0 && !this.isSuccess) {
       this.router.navigate(['/cart']);
     }
@@ -144,9 +181,19 @@ export class CheckoutPageComponent implements OnInit {
         this.saveProfileToLocal();
         
         if (this.paymentMethod === 'bank_transfer' && orderData.qrUrl) {
-          // Hiện QR chuyển khoản
+          // Hiện QR chuyển khoản và lưu tạm để F5 không mất mã QR
           this.qrCodeUrl = orderData.qrUrl;
+          this.expiresAt = orderData.expires_at || null;
           this.isPendingPayment = true;
+          sessionStorage.setItem(this.pendingQrStorageKey, JSON.stringify({
+            orderNumber: orderData.order_number,
+            qrUrl: orderData.qrUrl,
+            amount: this.finalTotal,
+            expiresAt: this.expiresAt,
+            name: this.name,
+            phone: this.phone,
+            deliveryDate: this.deliveryDate
+          }));
           this.cartService.clearCart();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (this.paymentMethod === 'momo') {
@@ -191,9 +238,14 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   handlePaymentSuccess() {
+    sessionStorage.removeItem(this.pendingQrStorageKey);
     this.isPendingPayment = false;
     this.isSuccess = true;
     this.cartService.clearCart();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  handlePaymentExpired() {
+    sessionStorage.removeItem(this.pendingQrStorageKey);
   }
 }

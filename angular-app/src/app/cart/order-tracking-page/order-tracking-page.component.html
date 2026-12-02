@@ -87,10 +87,82 @@
             <span *ngIf="order.status !== 'delivered' && order.status !== 'cancelled'" class="w-2 h-2 rounded-full bg-current animate-ping"></span>
             {{ getStatusLabel(order.status) }}
           </span>
-          <span class="text-xs text-[#7A7163]">
-            {{ order.payment_status === 'paid' ? (langService.currentLang() === 'vi' ? '✓ Đã thanh toán' : '✓ 결제완료') : (langService.currentLang() === 'vi' ? '⏳ Thanh toán khi nhận (hoặc chờ chuyển khoản)' : '⏳ 미결제') }}
+          <span class="text-xs font-medium" [ngClass]="order.payment_status === 'paid' ? 'text-emerald-700' : 'text-[#7A7163]'">
+            {{ getPaymentStatusLabel(order) }}
           </span>
         </div>
+      </div>
+
+      <!-- Unpaid Online Payment Box (QR / MoMo / VNPay) -->
+      <div *ngIf="isUnpaidOnlineOrder(order)" class="p-6 sm:p-8 bg-amber-50/50 border-b border-[#E4D9C8]">
+        <div *ngIf="actionError" class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center">
+          {{ actionError }}
+        </div>
+
+        <ng-container *ngIf="!isPaymentExpired(order); else expiredOrderTpl">
+          <div *ngIf="order.payment_method === 'bank_transfer' && order.qrUrl" class="space-y-4">
+            <div class="text-center space-y-1">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                ⏳ {{ langService.currentLang() === 'vi' ? 'Đơn hàng chưa thanh toán — Bạn có thể quét lại mã QR bên dưới' : '미결제 주문 — 아래 QR 코드로 결제하세요' }}
+              </span>
+            </div>
+
+            <app-qr-payment
+              [qrUrl]="order.qrUrl"
+              [orderNumber]="order.order_number"
+              [amount]="order.total_amount"
+              [expiresAt]="order.expires_at"
+              [publicPoll]="true"
+              (paymentSuccess)="onPaymentSuccess()"
+              (paymentExpired)="onPaymentExpired()">
+            </app-qr-payment>
+          </div>
+
+          <div *ngIf="order.payment_method !== 'bank_transfer'" class="max-w-md mx-auto bg-white p-6 rounded-2xl border border-[#E4D9C8] text-center space-y-4 shadow-xs">
+            <div class="text-3xl">💳</div>
+            <div>
+              <h3 class="font-bold text-[#2B2A26] text-base">
+                {{ langService.currentLang() === 'vi' ? 'Đơn hàng đang chờ thanh toán qua ' + getPaymentMethodName(order.payment_method) : '결제 대기 중' }}
+              </h3>
+              <p class="text-xs text-[#7A7163] mt-1">
+                {{ langService.currentLang() === 'vi' ? 'Số tiền cần thanh toán:' : '결제 금액:' }}
+                <strong class="text-[#6E2A34]">{{ formatPrice(order.total_amount) }}đ</strong>
+              </p>
+            </div>
+            <button type="button" (click)="payWithGateway(order)" [disabled]="actionLoading"
+              class="w-full py-3 px-6 bg-[#6E2A34] hover:bg-[#5C2129] text-white font-bold rounded-xl text-sm shadow transition-colors cursor-pointer disabled:opacity-50">
+              {{ actionLoading ? (langService.currentLang() === 'vi' ? 'Đang tạo liên kết...' : '처리 중...') : (langService.currentLang() === 'vi' ? 'Thanh toán ngay qua ' + getPaymentMethodName(order.payment_method) : '지금 결제하기') }}
+            </button>
+          </div>
+
+          <div *ngIf="authApi.isLoggedIn() && order.status === 'pending'" class="mt-4 text-center">
+            <button type="button" (click)="cancelOrder(order)" [disabled]="actionLoading"
+              class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded-xl transition-colors cursor-pointer disabled:opacity-50">
+              {{ langService.currentLang() === 'vi' ? 'Hủy đơn hàng này (để đặt lại hoặc hoàn mã giảm giá)' : '주문 취소하기' }}
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-template #expiredOrderTpl>
+          <div class="max-w-md mx-auto bg-white p-6 rounded-2xl border border-rose-200 text-center space-y-3 shadow-xs">
+            <div class="text-3xl">⌛</div>
+            <h3 class="font-bold text-rose-700 text-base">
+              {{ langService.currentLang() === 'vi' ? 'Mã thanh toán đã hết hạn' : '결제 시간이 만료되었습니다' }}
+            </h3>
+            <p class="text-xs text-[#7A7163]">
+              {{ langService.currentLang() === 'vi' ? 'Đơn hàng chưa thanh toán sẽ tự động hủy. Bạn có thể hủy đơn ngay (nếu có dùng mã giảm giá) và đặt đơn mới.' : '미결제 주문은 자동 취소됩니다.' }}
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button *ngIf="authApi.isLoggedIn() && order.status === 'pending'" type="button" (click)="cancelOrder(order)" [disabled]="actionLoading"
+                class="px-4 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl cursor-pointer">
+                {{ langService.currentLang() === 'vi' ? 'Hủy đơn cũ' : '주문 취소' }}
+              </button>
+              <a routerLink="/shop" class="px-4 py-2 text-xs font-bold text-white bg-[#6E2A34] hover:bg-[#5C2129] rounded-xl">
+                {{ langService.currentLang() === 'vi' ? 'Đặt đơn mới' : '새로 주문하기' }}
+              </a>
+            </div>
+          </div>
+        </ng-template>
       </div>
 
       <!-- Live Delivery Stepper -->

@@ -146,4 +146,54 @@ describe('Order & Payment Integration Tests', () => {
 
     expect(res.statusCode).toBe(401);
   });
+
+  // ── TC-ORDER-08: Hủy đơn cần đăng nhập ──
+  it('TC-ORDER-08: should reject cancelling order without authentication', async () => {
+    const res = await request(app).post('/api/orders/non-existent-id/cancel');
+    expect(res.statusCode).toBe(401);
+  });
+
+  // ── TC-ORDER-09: Hủy đơn không tồn tại trả 404 ──
+  it('TC-ORDER-09: should return 404 when cancelling non-existent order', async () => {
+    const reg = await request(app).post('/api/auth/register').send({
+      email: `cancel_test_${Date.now()}@example.com`,
+      password: 'password123',
+      full_name: 'Cancel Test User',
+    });
+    const token = reg.body?.data?.token;
+    expect(token).toBeTruthy();
+
+    const res = await request(app)
+      .post('/api/orders/non-existent-id/cancel')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  // ── TC-ORDER-10: Tra cứu đơn chưa thanh toán QR trả về kèm qrUrl ──
+  it('TC-ORDER-10: should attach qrUrl when tracking unpaid bank_transfer order', async () => {
+    const orderService = require('./services/orderService');
+    const { Order } = require('models');
+    const fakeOrder = Order.build({
+      id: 99999,
+      order_number: 'FLW-TEST-QR-001',
+      status: 'pending',
+      payment_status: 'unpaid',
+      payment_method: 'bank_transfer',
+      total_amount: '1800000.00',
+      expires_at: new Date(Date.now() + 10 * 60 * 1000),
+    });
+    const spy = jest.spyOn(Order, 'findOne').mockResolvedValueOnce(fakeOrder);
+
+    try {
+      const res = await request(app).get('/api/orders/track/FLW-TEST-QR-001');
+      expect(res.statusCode).toBe(200);
+      expect(res.body.data.qrUrl).toContain('1800000');
+      expect(res.body.data.qrUrl).toContain('FLW-TEST-QR-001');
+      expect(res.body.data.is_payment_expired).toBe(false);
+    } finally {
+      spy.mockRestore();
+      void orderService;
+    }
+  });
 });

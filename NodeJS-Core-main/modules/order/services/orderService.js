@@ -4,6 +4,40 @@ const paymentService = require("modules/payment/services/paymentService");
 const emailUtils = require("utils/emailUtils");
 const logger = require("utils/logger");
 
+function attachPaymentInfo(order) {
+  if (!order) return order;
+  const isExpired = Boolean(
+    order.expires_at &&
+    new Date() > new Date(order.expires_at) &&
+    order.payment_status !== "paid"
+  );
+  const setField = (key, val) => {
+    if (typeof order.setDataValue === "function") {
+      order.setDataValue(key, val);
+    } else {
+      order[key] = val;
+    }
+  };
+
+  setField("is_payment_expired", isExpired);
+
+  if (
+    order.payment_method === "bank_transfer" &&
+    order.payment_status !== "paid" &&
+    order.status !== "cancelled" &&
+    !isExpired
+  ) {
+    try {
+      const qrAmount = Math.round(Number(order.total_amount) || 0);
+      const qrUrl = paymentService.buildVietQrUrl(order.order_number, qrAmount);
+      setField("qrUrl", qrUrl);
+    } catch (e) {
+      logger.warn("[Order] Không tạo được VietQR URL:", e.message);
+    }
+  }
+  return order;
+}
+
 const orderService = {
   checkout: async (userId, data) => {
     const transaction = await sequelize.transaction();
@@ -290,6 +324,8 @@ const orderService = {
       distinct: true,
     });
 
+    rows.forEach(attachPaymentInfo);
+
     return {
       total: count,
       page,
@@ -304,7 +340,7 @@ const orderService = {
     const cleanKw = String(keyword).trim().replace(/^#/, "");
     const { Op } = require("sequelize");
 
-    return await Order.findOne({
+    const order = await Order.findOne({
       where: {
         [Op.or]: [
           { order_number: cleanKw },
@@ -337,6 +373,7 @@ const orderService = {
         [{ model: OrderStatusHistory, as: "statusHistory" }, "created_at", "ASC"],
       ],
     });
+    return attachPaymentInfo(order);
   },
 
   listAllOrders: async (query = {}) => {
@@ -382,7 +419,7 @@ const orderService = {
     const whereClause = { id: orderId };
     if (userId) whereClause.user_id = userId;
 
-    return await Order.findOne({
+    const order = await Order.findOne({
       where: whereClause,
       include: [
         {
@@ -393,6 +430,65 @@ const orderService = {
         { model: OrderStatusHistory, as: "statusHistory" },
       ],
     });
+    return attachPaymentInfo(order);
+  },
+
+  cancelUserOrder: async (orderId, userId) => {
+    const transaction = await sequelize.transaction();
+    try {
+      const order = await Order.findOne({
+        where: { id: orderId, user_id: userId },
+        transaction,
+        lock: true,
+      });
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+      if (order.payment_status === "paid") {
+        const error = new Error("Đơn hàng đã thanh toán không thể tự hủy");
+        error.statusCode = 400;
+        throw error;
+      }
+      if (order.status !== "pending") {
+        const error = new Error("Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xác nhận");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      order.status = "cancelled";
+      order.payment_status = "failed";
+      await order.save({ transaction });
+
+      await OrderStatusHistory.create(
+        {
+          order_id: order.id,
+          status: "cancelled",
+          changed_by: userId,
+          note: "Customer cancelled unpaid order",
+        },
+        { transaction }
+      );
+
+      // Hoàn lại lượt dùng mã giảm giá nếu có
+      if (order.coupon_id) {
+        const coupon = await Coupon.findByPk(order.coupon_id, { transaction, lock: true });
+        if (coupon && coupon.used_count > 0) {
+          await coupon.update({ used_count: coupon.used_count - 1 }, { transaction });
+        }
+      }
+
+      await transaction.commit();
+      return orderService.getOrderById(order.id, userId);
+    } catch (err) {
+      if (transaction && !transaction.finished) {
+        try {
+          await transaction.rollback();
+        } catch (_) { }
+      }
+      throw err;
+    }
   },
 
   updateStatus: async (orderId, status, changedById, note = null) => {

@@ -6,11 +6,12 @@ import { AuthApiService, AuthUser } from '../../core/services/auth-api.service';
 import { UserApiService, UserAddress } from '../../core/services/user-api.service';
 import { OrderApiService, Order } from '../../core/services/order-api.service';
 import { LangService } from '../../core/services/lang.service';
+import { QrPaymentComponent } from '../../cart/qr-payment/qr-payment.component';
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, QrPaymentComponent],
   templateUrl: './user-profile.component.html',
   styleUrl: './user-profile.component.css'
 })
@@ -53,6 +54,8 @@ export class UserProfileComponent implements OnInit {
   orderFilter: string = 'all';
   expandedOrderId: string | number | null = null;
   loadingOrders = false;
+  activeQrOrder: any = null;
+  paymentBusyOrderId: string | number | null = null;
 
   // States
   isSaving = false;
@@ -326,6 +329,84 @@ export class UserProfileComponent implements OnInit {
 
   toggleOrderDetails(orderId: any) {
     this.expandedOrderId = this.expandedOrderId === orderId ? null : orderId;
+  }
+
+  isUnpaidOnlineOrder(order: any): boolean {
+    return this.orderApi.isUnpaidOnlineOrder(order);
+  }
+
+  isPaymentExpired(order: any): boolean {
+    return this.orderApi.isPaymentExpired(order);
+  }
+
+  openQrModal(order: any) {
+    this.activeQrOrder = order;
+  }
+
+  closeQrModal() {
+    this.activeQrOrder = null;
+  }
+
+  onModalPaymentSuccess() {
+    const num = this.activeQrOrder?.order_number;
+    this.activeQrOrder = null;
+    this.successMessage = this.langService.currentLang() === 'vi'
+      ? `Đơn hàng #${num || ''} đã thanh toán thành công!`
+      : `주문 #${num || ''} 결제가 완료되었습니다!`;
+    this.loadOrders();
+  }
+
+  onModalPaymentExpired() {
+    this.loadOrders();
+  }
+
+  payWithGateway(order: any) {
+    if (!order) return;
+    const isVi = this.langService.currentLang() === 'vi';
+    this.paymentBusyOrderId = order.id;
+    this.errorMessage = '';
+
+    this.orderApi.initiateGatewayPayment(order).subscribe({
+      next: (res: any) => {
+        this.paymentBusyOrderId = null;
+        if (res?.payUrl) {
+          window.location.href = res.payUrl;
+        } else {
+          this.errorMessage = isVi ? 'Không lấy được liên kết thanh toán. Vui lòng thử lại!' : '결제 링크를 가져올 수 없습니다.';
+        }
+      },
+      error: (err) => {
+        this.paymentBusyOrderId = null;
+        this.errorMessage = err?.error?.message || (isVi ? 'Lỗi kết nối cổng thanh toán, vui lòng thử lại!' : '결제 연결 오류가 발생했습니다.');
+      }
+    });
+  }
+
+  cancelUnpaidOrder(order: any) {
+    if (!order || order.status !== 'pending' || order.payment_status === 'paid') return;
+    const isVi = this.langService.currentLang() === 'vi';
+    const confirmed = window.confirm(
+      isVi
+        ? `Bạn chắc chắn muốn hủy đơn #${order.order_number || order.id}? Nếu đơn có dùng mã giảm giá, lượt dùng mã sẽ được hoàn lại.`
+        : `주문 #${order.order_number || order.id}을(를) 취소하시겠습니까?`
+    );
+    if (!confirmed) return;
+
+    this.paymentBusyOrderId = order.id;
+    this.errorMessage = '';
+    this.orderApi.cancelOrder(order.id).subscribe({
+      next: () => {
+        this.paymentBusyOrderId = null;
+        this.successMessage = isVi
+          ? `Đã hủy đơn hàng #${order.order_number || order.id}.`
+          : `주문이 취소되었습니다.`;
+        this.loadOrders();
+      },
+      error: (err) => {
+        this.paymentBusyOrderId = null;
+        this.errorMessage = err?.error?.data?.message || err?.error?.message || (isVi ? 'Không thể hủy đơn hàng này.' : '주문을 취소할 수 없습니다.');
+      }
+    });
   }
 
   /**

@@ -57,13 +57,25 @@
     </div>
 
     <!-- QR Payment View -->
-    <div *ngIf="isPendingPayment" class="py-12 max-w-lg mx-auto">
+    <div *ngIf="isPendingPayment" class="py-12 max-w-lg mx-auto space-y-4">
       <app-qr-payment 
         [qrUrl]="qrCodeUrl" 
         [orderNumber]="orderNumber" 
         [amount]="finalTotal"
-        (paymentSuccess)="handlePaymentSuccess()">
+        [expiresAt]="expiresAt"
+        (paymentSuccess)="handlePaymentSuccess()"
+        (paymentExpired)="handlePaymentExpired()">
       </app-qr-payment>
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
+        <a routerLink="/cart/order-tracking" [queryParams]="{code: orderNumber}"
+          class="px-4 py-2 rounded-xl bg-[#F4EDE3] text-[#6E2A34] font-bold hover:bg-[#E4D9C8] transition-colors">
+          {{ vi ? 'Xem trang theo dõi đơn (có sẵn mã QR)' : '주문 추적 페이지로 이동' }}
+        </a>
+        <a routerLink="/profile" [queryParams]="{tab: 'orders'}"
+          class="px-4 py-2 rounded-xl bg-white border border-[#E4D9C8] text-[#7A7163] font-semibold hover:text-[#6E2A34] transition-colors">
+          {{ vi ? 'Về Đơn hàng của tôi' : '내 주문 내역' }}
+        </a>
+      </div>
     </div>
 
     <!-- Checkout Form View -->

@@ -185,6 +185,7 @@ router.group("/orders", middlewares([authenticated]), (router) => {
   router.post("/checkout", validate([orderValidation.checkout]), orderController.checkout);
   router.get("/my-orders", orderController.userOrders);
   router.get("/:id", orderController.show);
+  router.post("/:id/cancel", orderController.cancel);
   // Admin / Staff: Cập nhật trạng thái đơn hàng
   router.put(
     "/:id/status",

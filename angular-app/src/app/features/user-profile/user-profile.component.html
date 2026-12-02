@@ -662,12 +662,27 @@
                     {{ order.items ? order.items.length : 0 }} {{ langService.currentLang() === 'vi' ? 'loại hoa tươi' :
                     '개 상품' }}
                   </div>
-                  <div class="flex items-center gap-4">
+                  <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
                     <div>
                       <span class="text-xs text-[#7A7163] mr-2">{{ langService.currentLang() === 'vi' ? 'Tổng thanh
                         toán:' : '총 결제금액:' }}</span>
                       <span class="font-bold text-lg text-[#6E2A34]">{{ formatPrice(order.total_amount) }}đ</span>
                     </div>
+                    <button *ngIf="isUnpaidOnlineOrder(order) && !isPaymentExpired(order) && order.payment_method === 'bank_transfer' && order.qrUrl"
+                      type="button" (click)="openQrModal(order)"
+                      class="px-3.5 py-2 bg-amber-600 text-white text-xs font-bold rounded-lg hover:bg-amber-700 transition-all shadow-xs cursor-pointer">
+                      {{ langService.currentLang() === 'vi' ? 'Xem lại mã QR' : 'QR 결제하기' }}
+                    </button>
+                    <button *ngIf="isUnpaidOnlineOrder(order) && !isPaymentExpired(order) && order.payment_method !== 'bank_transfer'"
+                      type="button" (click)="payWithGateway(order)" [disabled]="paymentBusyOrderId === order.id"
+                      class="px-3.5 py-2 bg-amber-600 text-white text-xs font-bold rounded-lg hover:bg-amber-700 transition-all shadow-xs cursor-pointer disabled:opacity-50">
+                      {{ paymentBusyOrderId === order.id ? '...' : (langService.currentLang() === 'vi' ? 'Thanh toán ngay' : '지금 결제') }}
+                    </button>
+                    <button *ngIf="isUnpaidOnlineOrder(order) && order.status === 'pending'"
+                      type="button" (click)="cancelUnpaidOrder(order)" [disabled]="paymentBusyOrderId === order.id"
+                      class="px-3 py-2 bg-white border border-rose-200 text-rose-700 text-xs font-bold rounded-lg hover:bg-rose-50 transition-all cursor-pointer disabled:opacity-50">
+                      {{ langService.currentLang() === 'vi' ? 'Hủy đơn' : '주문 취소' }}
+                    </button>
                     <a routerLink="/cart/order-tracking" [queryParams]="{code: order.order_number || order.id}"
                       class="px-4 py-2 bg-[#6E2A34] text-white text-xs font-bold rounded-lg hover:bg-[#5C2129] transition-all flex items-center gap-1 shadow-xs">
                       <span>{{ langService.currentLang() === 'vi' ? 'Tra cứu giao nhận' : '실시간 배송조회' }}</span>
@@ -734,6 +749,26 @@
         </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- QR Payment Modal cho đơn hàng chưa thanh toán -->
+  <div *ngIf="activeQrOrder" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+    (click)="closeQrModal()">
+    <div class="relative bg-[#FEFCFA] rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl border border-[#E4D9C8]"
+      (click)="$event.stopPropagation()">
+      <button type="button" (click)="closeQrModal()"
+        class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white border border-[#E4D9C8] text-[#7A7163] hover:text-[#6E2A34] flex items-center justify-center cursor-pointer font-bold">
+        ✕
+      </button>
+      <app-qr-payment
+        [qrUrl]="activeQrOrder.qrUrl"
+        [orderNumber]="activeQrOrder.order_number"
+        [amount]="activeQrOrder.total_amount"
+        [expiresAt]="activeQrOrder.expires_at"
+        (paymentSuccess)="onModalPaymentSuccess()"
+        (paymentExpired)="onModalPaymentExpired()">
+      </app-qr-payment>
     </div>
   </div>
 </div>
