@@ -4,7 +4,7 @@ const responseUtils = require("utils/responseUtils");
 const categoryController = {
   index: async (req, res) => {
     try {
-      const lang = req.query.lang || "vi";
+      const lang = req.query.lang || null;
       const categories = await categoryService.list(lang);
       return responseUtils.ok(res, categories);
     } catch (err) {
@@ -14,7 +14,7 @@ const categoryController = {
 
   show: async (req, res) => {
     try {
-      const lang = req.query.lang || "vi";
+      const lang = req.query.lang || null;
       const category = await categoryService.getById(req.params.id, lang);
       if (!category) {
         return responseUtils.notFound(res);

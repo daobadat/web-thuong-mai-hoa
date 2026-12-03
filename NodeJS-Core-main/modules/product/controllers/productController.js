@@ -86,7 +86,7 @@ const productController = {
 
   show: async (req, res) => {
     try {
-      const lang = req.query.lang || "vi";
+      const lang = req.query.lang || null;
       const product = await productService.getById(req.params.id, lang);
       if (!product) {
         return responseUtils.notFound(res);

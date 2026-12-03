@@ -6,7 +6,7 @@ const productService = {
     const page = parseInt(query.page) || 1;
     const limit = parseInt(query.limit) || 12;
     const offset = (page - 1) * limit;
-    const lang = query.lang || "vi";
+    const lang = query.lang;
 
     const whereClause = { is_active: true };
 
@@ -24,20 +24,27 @@ const productService = {
       whereClause.original_price = { [Op.ne]: null };
     }
 
-    const translationWhere = { language_code: lang };
+    const translationWhere = {};
+    if (lang && lang !== "all") {
+      translationWhere.language_code = lang;
+    }
     if (query.search) {
       translationWhere.name = { [Op.like]: `%${query.search}%` };
+    }
+
+    const translationInclude = {
+      model: ProductTranslation,
+      as: "translations",
+      required: query.search ? true : false,
+    };
+    if (Object.keys(translationWhere).length > 0) {
+      translationInclude.where = translationWhere;
     }
 
     const { count, rows } = await Product.findAndCountAll({
       where: whereClause,
       include: [
-        {
-          model: ProductTranslation,
-          as: "translations",
-          where: translationWhere,
-          required: query.search ? true : false,
-        },
+        translationInclude,
         {
           model: ProductImage,
           as: "images",
@@ -71,15 +78,19 @@ const productService = {
     };
   },
 
-  getById: async (id, lang = "vi") => {
+  getById: async (id, lang = null) => {
+    const translationInclude = {
+      model: ProductTranslation,
+      as: "translations",
+      required: false,
+    };
+    if (lang && lang !== "all") {
+      translationInclude.where = { language_code: lang };
+    }
+
     const product = await Product.findByPk(id, {
       include: [
-        {
-          model: ProductTranslation,
-          as: "translations",
-          where: { language_code: lang },
-          required: false,
-        },
+        translationInclude,
         {
           model: ProductImage,
           as: "images",
