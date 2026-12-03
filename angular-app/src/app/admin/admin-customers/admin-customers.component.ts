@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UserApiService } from '../../core/services/user-api.service';
 import { AuthApiService } from '../../core/services/auth-api.service';
+import { LangService } from '../../core/services/lang.service';
 
 @Component({
   selector: 'app-admin-customers',
@@ -27,8 +28,23 @@ export class AdminCustomersComponent implements OnInit {
 
   constructor(
     private userApi: UserApiService,
-    private authApi: AuthApiService
+    private authApi: AuthApiService,
+    public langService: LangService
   ) {}
+
+  get t() {
+    return this.langService.t.admin.customersView;
+  }
+
+  get isKo() {
+    return this.langService.currentLang() === 'ko';
+  }
+
+  getRoleLabel(role: string): string {
+    if (role === 'admin') return `👑 ${this.t.roleAdmin}`;
+    if (role === 'staff') return `💼 ${this.t.roleStaff}`;
+    return `👤 ${this.t.roleCustomer}`;
+  }
 
   get isAdmin() {
     return this.authApi.currentUser()?.role === 'admin';
@@ -115,7 +131,7 @@ export class AdminCustomersComponent implements OnInit {
   setEditId(id: number) {
     const target = this.customers.find(c => c.id === id);
     if (!this.isAdmin && target && target.role !== 'customer') {
-      alert('Nhân viên chỉ có quyền chỉnh sửa thông tin khách hàng!');
+      alert(this.t.alertStaffEditOnly);
       return;
     }
     this.editId = this.editId === id ? null : id;
@@ -123,7 +139,7 @@ export class AdminCustomersComponent implements OnInit {
 
   saveEditString(id: number, field: string, value: string) {
     if (field === 'role' && !this.isAdmin) {
-      alert('Chỉ có quản trị viên mới được phép chỉnh sửa vai trò!');
+      alert(this.t.alertAdminRoleOnly);
       return;
     }
 
@@ -143,10 +159,10 @@ export class AdminCustomersComponent implements OnInit {
   deleteCustomer(id: number) {
     const target = this.customers.find(c => c.id === id);
     if (!this.isAdmin && target && target.role !== 'customer') {
-      alert('Nhân viên chỉ có quyền xóa tài khoản khách hàng!');
+      alert(this.t.alertStaffDeleteOnly);
       return;
     }
-    if(confirm('Bạn có chắc chắn muốn xóa khách hàng này?')) {
+    if (confirm(this.t.confirmDelete)) {
       this.userApi.deleteUser(id).subscribe({
         next: () => this.loadCustomers(),
         error: (err) => alert(err.message)

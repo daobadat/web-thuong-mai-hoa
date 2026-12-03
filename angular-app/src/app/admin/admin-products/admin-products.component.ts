@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ProductApiService } from '../../core/services/product-api.service';
 import { CategoryApiService } from '../../core/services/category-api.service';
 import { OccasionApiService } from '../../core/services/occasion-api.service';
+import { LangService } from '../../core/services/lang.service';
 
 @Component({
   selector: 'app-admin-products',
@@ -50,8 +51,33 @@ export class AdminProductsComponent implements OnInit {
   constructor(
     private productApi: ProductApiService,
     private categoryApi: CategoryApiService,
-    private occasionApi: OccasionApiService
+    private occasionApi: OccasionApiService,
+    public langService: LangService
   ) {}
+
+  get t() {
+    return this.langService.t.admin.productsView;
+  }
+
+  get isKo(): boolean {
+    return this.langService.currentLang() === 'ko';
+  }
+
+  getProductPrimaryName(p: any): string {
+    return this.isKo ? (p.nameKo || p.nameVi) : (p.nameVi || p.nameKo);
+  }
+
+  getProductSecondaryName(p: any): string {
+    return this.isKo ? (p.nameVi || '—') : (p.nameKo || '—');
+  }
+
+  getCatOptionName(c: any): string {
+    return this.langService.getTranslationName(c.translations, c.name || c.slug);
+  }
+
+  getOccOptionName(occ: any): string {
+    return this.langService.getTranslationName(occ.translations, occ.name || occ.slug);
+  }
 
   ngOnInit() {
     this.loadCategories();
@@ -147,7 +173,7 @@ export class AdminProductsComponent implements OnInit {
       this.productApi.updateProduct(id, { is_active: !p.active }).subscribe({
         next: () => {
           p.active = !p.active;
-          this.showToast(`Đã ${p.active ? 'bật bán' : 'tắt bán'} "${p.nameVi}"`);
+          this.showToast(this.t.toastToggle(p.active, this.getProductPrimaryName(p)));
         }
       });
     }
@@ -196,11 +222,11 @@ export class AdminProductsComponent implements OnInit {
   saveEditProduct() {
     if (!this.editingProd) return;
     if (!this.editingProd.nameVi?.trim()) {
-      alert('Vui lòng nhập tên sản phẩm tiếng Việt');
+      alert(this.t.alertMissingEdit);
       return;
     }
     if (!this.editingProd.price || Number(this.editingProd.price) <= 0) {
-      alert('Vui lòng nhập giá bán hợp lệ');
+      alert(this.t.alertInvalidPrice);
       return;
     }
 
@@ -236,7 +262,7 @@ export class AdminProductsComponent implements OnInit {
         this.isSavingEdit = false;
         this.closeEditModal();
         this.loadProducts();
-        this.showToast('Đã lưu thay đổi sản phẩm thành công!');
+        this.showToast(this.t.toastUpdated);
       },
       error: (err) => {
         this.isSavingEdit = false;
@@ -278,7 +304,8 @@ export class AdminProductsComponent implements OnInit {
       next: () => {
         p.originalPrice = newOrig;
         this.isSavingSale = false;
-        this.showToast(newOrig ? `Đã cài giảm giá -${this.getDiscountPercent(p.price, newOrig)}% cho "${p.nameVi}"` : `Đã huỷ giảm giá cho "${p.nameVi}"`);
+        const pName = this.getProductPrimaryName(p);
+        this.showToast(newOrig ? this.t.toastSaleSet(this.getDiscountPercent(p.price, newOrig), pName) : this.t.toastSaleRemoved(pName));
         this.closeSaleModal();
       },
       error: (err) => {
@@ -296,7 +323,7 @@ export class AdminProductsComponent implements OnInit {
       next: () => {
         p.originalPrice = null;
         this.isSavingSale = false;
-        this.showToast(`Đã gỡ bỏ giảm giá cho "${p.nameVi}"`);
+        this.showToast(this.t.toastSaleRemoved(this.getProductPrimaryName(p)));
         this.closeSaleModal();
       },
       error: (err) => {
@@ -335,7 +362,7 @@ export class AdminProductsComponent implements OnInit {
   }
 
   getOccasionNames(slugs: string[]): string {
-    if (!slugs || slugs.length === 0) return 'Chọn dịp tặng...';
+    if (!slugs || slugs.length === 0) return this.t.selectOccasionsPlaceholder;
     const names = slugs.map(s => this.getOccasionDisplayName(s));
     if (names.length <= 2) return names.join(', ');
     return `${names.slice(0, 2).join(', ')} (+${names.length - 2})`;
@@ -343,12 +370,12 @@ export class AdminProductsComponent implements OnInit {
 
   getOccasionDisplayName(slug: string): string {
     const occ = this.occasionsList.find(o => o.slug === slug);
-    return occ?.translations?.[0]?.name || occ?.name || slug;
+    return this.langService.getTranslationName(occ?.translations, occ?.name || slug);
   }
 
   getCategoryDisplayName(slug: string): string {
     const cat = this.categoriesList.find(c => c.slug === slug);
-    return cat?.translations?.[0]?.name || cat?.name || slug;
+    return this.langService.getTranslationName(cat?.translations, cat?.name || slug);
   }
 
   showToast(msg: string) {
@@ -361,13 +388,13 @@ export class AdminProductsComponent implements OnInit {
 
   addProduct() {
     if (!this.newProd.nameVi || !this.newProd.price) {
-      alert('Vui lòng nhập tên và giá bán');
+      alert(this.t.alertMissingAdd);
       return;
     }
     
     const cat = this.categoriesList.find(c => c.slug === this.newProd.category);
     if (!cat) {
-      alert('Vui lòng chọn danh mục hợp lệ');
+      alert(this.t.alertInvalidCat);
       return;
     }
     
@@ -394,7 +421,7 @@ export class AdminProductsComponent implements OnInit {
         this.showAdd = false;
         this.newProd = { nameVi: '', nameKo: '', category: this.categoriesList[0]?.slug || '', price: '', originalPrice: '', stock: '', img: '', occasions: [] };
         this.loadProducts();
-        this.showToast('Thêm sản phẩm mới thành công!');
+        this.showToast(this.t.toastAdded);
       },
       error: (err) => alert(err.message)
     });
@@ -406,12 +433,12 @@ export class AdminProductsComponent implements OnInit {
 
   deleteProduct(id: number) {
     const p = this.products.find(x => x.id === id);
-    const name = p ? `"${p.nameVi}"` : 'sản phẩm này';
-    if(confirm(`Bạn có chắc chắn muốn xóa ${name}?`)) {
+    const name = p ? `"${this.getProductPrimaryName(p)}"` : '';
+    if (confirm(this.t.confirmDelete(name))) {
       this.productApi.deleteProduct(id).subscribe({
         next: () => {
           this.loadProducts();
-          this.showToast(`Đã xóa ${name}`);
+          this.showToast(this.t.toastDeleted(name));
         },
         error: (err) => alert(err.message)
       });

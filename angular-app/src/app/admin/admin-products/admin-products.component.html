@@ -1,4 +1,4 @@
-<div class="space-y-5 relative">
+<div class="space-y-5 relative" [ngClass]="isKo ? 'font-display-ko' : ''">
   <!-- Toast notification -->
   <div *ngIf="toastMessage" 
        class="fixed top-6 right-6 z-[100] bg-[#2C1A2E] text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-[#8B4A5C]/40 animate-bounce">
@@ -13,11 +13,11 @@
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1 class="font-serif text-3xl text-[#2C1A2E]">Quản lý sản phẩm</h1>
+      <h1 class="font-serif text-3xl text-[#2C1A2E]">{{ t.title }}</h1>
       <p class="text-sm text-[#7A6870] mt-0.5">
-        {{ products.length }} sản phẩm · {{ activeProductsCount }} đang bán · 
-        <span class="text-[#8B4A5C] font-semibold">🔥 {{ saleProductsCount }} đang giảm giá (Sale)</span>
-        <span *ngIf="lowStockProductsCount > 0" class="text-amber-600 font-medium ml-1">· ⚠️ {{ lowStockProductsCount }} sắp hết hàng</span>
+        {{ products.length }} {{ t.countLabel }} · {{ activeProductsCount }} {{ t.activeLabel }} · 
+        <span class="text-[#8B4A5C] font-semibold">🔥 {{ saleProductsCount }} {{ t.onSaleLabel }}</span>
+        <span *ngIf="lowStockProductsCount > 0" class="text-amber-600 font-medium ml-1">· ⚠️ {{ lowStockProductsCount }} {{ t.lowStockLabel }}</span>
       </p>
     </div>
     <div class="flex items-center gap-3">
@@ -26,7 +26,7 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span>Thêm sản phẩm</span>
+        <span>{{ t.addBtn }}</span>
       </button>
     </div>
   </div>
@@ -37,17 +37,17 @@
       <button (click)="activeTab = 'all'" 
               class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
               [ngClass]="activeTab === 'all' ? 'bg-[#8B4A5C] text-white shadow-sm' : 'bg-white border border-[#EDE5DF] text-[#7A6870] hover:text-[#2C1A2E]'">
-        Tất cả ({{ products.length }})
+        {{ t.filterAll }} ({{ products.length }})
       </button>
       <button (click)="activeTab = 'sale'" 
               class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
               [ngClass]="activeTab === 'sale' ? 'bg-[#8B4A5C] text-white shadow-sm' : 'bg-white border border-[#EDE5DF] text-[#7A6870] hover:text-[#2C1A2E]'">
-        <span>🔥</span> Đang giảm giá ({{ saleProductsCount }})
+        <span>🔥</span> {{ t.filterSale }} ({{ saleProductsCount }})
       </button>
       <button (click)="activeTab = 'low_stock'" 
               class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
               [ngClass]="activeTab === 'low_stock' ? 'bg-[#8B4A5C] text-white shadow-sm' : 'bg-white border border-[#EDE5DF] text-[#7A6870] hover:text-[#2C1A2E]'">
-        <span>⚠️</span> Cảnh báo tồn kho ({{ lowStockProductsCount }})
+        <span>⚠️</span> {{ t.filterLowStock }} ({{ lowStockProductsCount }})
       </button>
     </div>
 
@@ -55,7 +55,7 @@
     <div class="relative min-w-[260px]">
       <input type="text" 
              [(ngModel)]="searchKeyword" 
-             placeholder="Tìm kiếm sản phẩm, danh mục..." 
+             [placeholder]="t.searchPlaceholder" 
              class="w-full bg-white border border-[#DDD4CC] rounded-xl pl-9 pr-8 py-1.5 text-xs text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C] shadow-2xs" />
       <svg class="w-4 h-4 text-[#7A6870] absolute left-3 top-2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -73,56 +73,56 @@
     <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#EDE5DF]">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-[#8B4A5C]/10 text-[#8B4A5C] flex items-center justify-center font-bold text-base">+</div>
-        <h3 class="font-serif text-lg font-medium text-[#2C1A2E]">Thêm sản phẩm mới</h3>
+        <h3 class="font-serif text-lg font-medium text-[#2C1A2E]">{{ t.addFormTitle }}</h3>
       </div>
       <button (click)="cancelAdd()" class="text-[#7A6870] hover:text-[#2C1A2E] text-lg font-bold">✕</button>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
       <div>
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Tên (tiếng Việt) <span class="text-red-500">*</span></label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.nameViLabel }} <span class="text-red-500">*</span></label>
         <input type="text" [(ngModel)]="newProd.nameVi"
-               placeholder="Nhập tên tiếng Việt"
+               [placeholder]="t.nameViPlaceholder"
                class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C]" />
       </div>
       <div>
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Tên (tiếng Hàn)</label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.nameKoLabel }}</label>
         <input type="text" [(ngModel)]="newProd.nameKo"
-               placeholder="Nhập tên tiếng Hàn (tùy chọn)"
+               [placeholder]="t.nameKoPlaceholder"
                class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C]" />
       </div>
       <div>
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Giá bán (VND) <span class="text-red-500">*</span></label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.priceLabel }} <span class="text-red-500">*</span></label>
         <input type="number" [(ngModel)]="newProd.price"
-               placeholder="VD: 500000"
+               [placeholder]="t.pricePlaceholder"
                class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C]" />
       </div>
       <div>
         <div class="flex items-center justify-between">
-          <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Giá gốc / Sale (VND)</label>
+          <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.originalPriceLabel }}</label>
           <span *ngIf="getDiscountPercent(+newProd.price, +newProd.originalPrice) > 0" class="text-[10px] text-[#8B4A5C] font-bold">
             🔥 -{{ getDiscountPercent(+newProd.price, +newProd.originalPrice) }}%
           </span>
         </div>
         <input type="number" [(ngModel)]="newProd.originalPrice"
-               placeholder="VD: 650000 (để trống nếu không giảm)"
+               [placeholder]="t.originalPricePlaceholder"
                class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C]" />
       </div>
       <div>
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Tồn kho</label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.stockLabel }}</label>
         <input type="number" [(ngModel)]="newProd.stock"
-               placeholder="VD: 10"
+               [placeholder]="t.stockPlaceholder"
                class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C]" />
       </div>
       <div>
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Danh mục</label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.categoryLabel }}</label>
         <select [(ngModel)]="newProd.category"
                 class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C] bg-white">
-          <option *ngFor="let c of categoriesList" [value]="c.slug">{{ c.translations?.[0]?.name || c.name }}</option>
+          <option *ngFor="let c of categoriesList" [value]="c.slug">{{ getCatOptionName(c) }}</option>
         </select>
       </div>
       <div class="relative sm:col-span-2 md:col-span-1">
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">Dịp tặng</label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.occasionLabel }}</label>
         <button type="button" 
                 (click)="toggleNewOccDropdown($event)"
                 class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C] bg-white flex items-center justify-between text-left transition-colors hover:border-[#8B4A5C]">
@@ -145,15 +145,15 @@
                    [checked]="newProd.occasions.includes(occ.slug)" 
                    (change)="toggleNewProdOccasion(occ.slug)" 
                    class="accent-[#8B4A5C] rounded">
-            <span class="text-[#2C1A2E]">{{ occ.translations?.[0]?.name || occ.name }}</span>
+            <span class="text-[#2C1A2E]">{{ getOccOptionName(occ) }}</span>
           </label>
         </div>
       </div>
       <div class="sm:col-span-2 md:col-span-2">
-        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">URL ảnh sản phẩm</label>
+        <label class="text-xs font-medium text-[#7A6870] uppercase tracking-wide">{{ t.imageUrlLabel }}</label>
         <div class="flex items-center gap-3 mt-1">
           <input type="text" [(ngModel)]="newProd.img"
-                 placeholder="Dán link ảnh (https://...)"
+                 [placeholder]="t.imageUrlPlaceholder"
                  class="w-full border border-[#DDD4CC] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B4A5C]" />
           <img *ngIf="newProd.img" [src]="newProd.img" alt="Preview" class="w-10 h-10 rounded-lg object-cover bg-[#F3ECE7] flex-shrink-0 border border-[#DDD4CC]" />
         </div>
@@ -161,10 +161,10 @@
     </div>
     <div class="flex gap-3 mt-5 pt-3 border-t border-[#EDE5DF]">
       <button (click)="addProduct()" class="px-6 py-2.5 bg-[#8B4A5C] text-white text-sm font-medium rounded-xl hover:bg-[#7A3D4F] transition-colors shadow-sm">
-        Thêm sản phẩm
+        {{ t.addBtn }}
       </button>
       <button (click)="cancelAdd()" class="px-5 py-2.5 border border-[#DDD4CC] text-sm text-[#7A6870] rounded-xl hover:bg-[#F3ECE7] transition-colors">
-        Huỷ
+        {{ t.cancelBtn }}
       </button>
     </div>
   </div>
@@ -176,32 +176,32 @@
         <thead class="bg-[#F3ECE7]">
           <tr>
             <th class="text-left px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide min-w-[280px] lg:min-w-[320px]">
-              Sản phẩm
+              {{ t.columns.product }}
             </th>
             <th class="text-left px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap min-w-[110px] w-[120px]">
-              Danh mục
+              {{ t.columns.category }}
             </th>
             <th class="text-left px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide min-w-[160px] max-w-[220px]">
-              Dịp tặng
+              {{ t.columns.occasion }}
             </th>
             <th class="text-left px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap min-w-[110px] w-[115px]">
-              Giá bán
+              {{ t.columns.price }}
             </th>
             <th class="text-left px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap min-w-[125px] w-[130px]">
-              Giá gốc (Sale)
+              {{ t.columns.originalPrice }}
             </th>
             <th class="text-center px-3 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap min-w-[75px] w-[80px]">
-              Tồn kho
+              {{ t.columns.stock }}
             </th>
             <th class="text-center px-3 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap min-w-[70px] w-[75px]">
-              Đã bán
+              {{ t.columns.sold }}
             </th>
             <th class="text-center px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap min-w-[115px] w-[120px]">
-              Trạng thái
+              {{ t.columns.status }}
             </th>
             <!-- Pinned Sticky Right Action Column -->
             <th class="text-center px-4 py-3.5 text-xs font-semibold text-[#7A6870] uppercase tracking-wide whitespace-nowrap sticky right-0 bg-[#F3ECE7] z-20 min-w-[110px] w-[115px] shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)]">
-              Thao tác
+              {{ t.columns.actions }}
             </th>
           </tr>
         </thead>
@@ -211,14 +211,14 @@
             <td class="px-4 py-3 min-w-[280px]">
               <div class="flex items-center gap-3">
                 <img [src]="p.img || 'https://images.unsplash.com/photo-1680563094046-5d846e2c59d1?w=200&h=200&fit=crop'"
-                     [alt]="p.nameVi"
+                     [alt]="getProductPrimaryName(p)"
                      class="w-12 h-12 rounded-xl object-cover bg-[#F3ECE7] border border-[#DDD4CC] flex-shrink-0 group-hover:scale-105 transition-transform" />
                 <div class="min-w-0 flex-1">
-                  <div class="font-semibold text-[#2C1A2E] text-sm line-clamp-2 leading-snug group-hover:text-[#8B4A5C] transition-colors" [title]="p.nameVi">
-                    {{ p.nameVi }}
+                  <div class="font-semibold text-[#2C1A2E] text-sm line-clamp-2 leading-snug group-hover:text-[#8B4A5C] transition-colors" [title]="getProductPrimaryName(p)">
+                    {{ getProductPrimaryName(p) }}
                   </div>
-                  <div class="text-xs text-[#7A6870] line-clamp-1 mt-0.5" [title]="p.nameKo">
-                    {{ p.nameKo || '—' }}
+                  <div class="text-xs text-[#7A6870] line-clamp-1 mt-0.5" [title]="getProductSecondaryName(p)">
+                    {{ getProductSecondaryName(p) }}
                   </div>
                   <div class="text-[10px] text-[#A89E90] font-mono mt-0.5">
                     {{ p.sku }}
@@ -243,7 +243,7 @@
                 </span>
               </div>
               <ng-template #noOcc>
-                <span class="text-xs text-[#A89E90] italic">Tất cả dịp</span>
+                <span class="text-xs text-[#A89E90] italic">{{ t.allOccasions }}</span>
               </ng-template>
             </td>
 
@@ -259,7 +259,7 @@
               <div *ngIf="p.originalPrice && p.originalPrice > p.price" 
                    (click)="openSaleModal(p)"
                    class="flex flex-col items-start gap-0.5 cursor-pointer group"
-                   title="Nhấn để chỉnh sửa hoặc huỷ giảm giá">
+                   [title]="t.saleTooltip">
                 <span class="text-xs text-[#7A6870] line-through font-serif tabular-nums group-hover:text-[#8B4A5C] transition-colors">
                   {{ fmt(p.originalPrice) }}đ
                 </span>
@@ -270,7 +270,7 @@
               <div *ngIf="!p.originalPrice || p.originalPrice <= p.price">
                 <button (click)="openSaleModal(p)" 
                         class="text-xs px-2.5 py-1 rounded-lg border border-dashed border-[#DDD4CC] text-[#7A6870] hover:border-[#8B4A5C] hover:text-[#8B4A5C] hover:bg-rose-50/50 transition-colors flex items-center gap-1 cursor-pointer">
-                  <span>🔥</span> + Giảm giá
+                  <span>🔥</span> {{ t.addSaleBtn }}
                 </button>
               </div>
             </td>
@@ -291,7 +291,7 @@
             <!-- Trạng thái bán -->
             <td class="px-4 py-3 text-center whitespace-nowrap min-w-[115px]">
               <button (click)="toggleActive(p.id)"
-                      [title]="p.active ? 'Đang mở bán (Nhấp để tạm ngưng)' : 'Đang tạm ngưng (Nhấp để mở bán)'"
+                      [title]="p.active ? t.activeOnTitle : t.activeOffTitle"
                       class="relative inline-block w-10 h-5 rounded-full transition-colors cursor-pointer"
                       [ngClass]="p.active ? 'bg-[#7A9E7E]' : 'bg-[#DDD4CC]'">
                 <span class="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all"
@@ -303,15 +303,15 @@
             <td class="px-4 py-3 whitespace-nowrap text-center sticky right-0 bg-white group-hover:bg-[#FAF7F2] z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)] min-w-[110px] transition-colors">
               <div class="flex items-center justify-center gap-2">
                 <button (click)="openEditModal(p)"
-                        title="Chỉnh sửa sản phẩm"
+                        [title]="t.editTitle"
                         class="text-xs px-3 py-1.5 bg-[#8B4A5C]/10 text-[#8B4A5C] hover:bg-[#8B4A5C] hover:text-white font-medium rounded-lg transition-all flex items-center gap-1 cursor-pointer shadow-2xs">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                   </svg>
-                  <span>Sửa</span>
+                  <span>{{ t.editBtn }}</span>
                 </button>
                 <button (click)="deleteProduct(p.id)" 
-                        title="Xóa sản phẩm"
+                        [title]="t.deleteTitle"
                         class="p-1.5 text-[#7A6870] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -326,8 +326,8 @@
             <td colspan="9" class="px-6 py-12 text-center text-[#7A6870]">
               <div class="flex flex-col items-center justify-center gap-2">
                 <span class="text-3xl">🌸</span>
-                <p class="font-medium">Không tìm thấy sản phẩm phù hợp</p>
-                <p class="text-xs text-[#A89E90]">Hãy thử tìm kiếm với từ khoá khác hoặc chọn bộ lọc "Tất cả"</p>
+                <p class="font-medium">{{ t.emptyTitle }}</p>
+                <p class="text-xs text-[#A89E90]">{{ t.emptyHint }}</p>
               </div>
             </td>
           </tr>
@@ -353,7 +353,7 @@
             </svg>
           </div>
           <div>
-            <h3 class="font-serif text-lg font-bold text-[#2C1A2E]">Chỉnh sửa sản phẩm</h3>
+            <h3 class="font-serif text-lg font-bold text-[#2C1A2E]">{{ t.editModalTitle }}</h3>
             <span class="text-xs font-mono text-[#7A6870]">{{ editingProd.sku }}</span>
           </div>
         </div>
@@ -370,18 +370,18 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-              Tên tiếng Việt <span class="text-red-500">*</span>
+              {{ t.nameViLabel }} <span class="text-red-500">*</span>
             </label>
             <input type="text" [(ngModel)]="editingProd.nameVi"
-                   placeholder="Nhập tên tiếng Việt"
+                   [placeholder]="t.nameViPlaceholder"
                    class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C] focus:ring-1 focus:ring-[#8B4A5C]" />
           </div>
           <div>
             <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-              Tên tiếng Hàn (Korean)
+              {{ t.nameKoLabel }}
             </label>
             <input type="text" [(ngModel)]="editingProd.nameKo"
-                   placeholder="Nhập tên tiếng Hàn"
+                   [placeholder]="t.nameKoPlaceholder"
                    class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C] focus:ring-1 focus:ring-[#8B4A5C]" />
           </div>
         </div>
@@ -390,11 +390,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-[#FAF7F2] rounded-2xl border border-[#EDE5DF]">
           <div>
             <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-              Giá bán (VND) <span class="text-red-500">*</span>
+              {{ t.priceLabel }} <span class="text-red-500">*</span>
             </label>
             <div class="mt-1 relative">
               <input type="number" [(ngModel)]="editingProd.price"
-                     placeholder="VD: 550000"
+                     [placeholder]="t.pricePlaceholder"
                      class="w-full border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#8B4A5C] font-bold focus:outline-none focus:border-[#8B4A5C] bg-white" />
               <span class="absolute right-3 top-2 text-xs text-[#7A6870] pointer-events-none">VND</span>
             </div>
@@ -406,21 +406,21 @@
           <div>
             <div class="flex items-center justify-between">
               <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-                Giá gốc trước giảm (Sale)
+                {{ t.editSaleLabel }}
               </label>
               <span *ngIf="getDiscountPercent(+editingProd.price, +editingProd.originalPrice) > 0" 
                     class="text-[11px] bg-[#8B4A5C] text-white font-bold px-2 py-0.5 rounded-full">
-                🔥 Giảm {{ getDiscountPercent(+editingProd.price, +editingProd.originalPrice) }}%
+                🔥 {{ t.discountBadgePrefix }} {{ getDiscountPercent(+editingProd.price, +editingProd.originalPrice) }}%
               </span>
             </div>
             <div class="mt-1 relative">
               <input type="number" [(ngModel)]="editingProd.originalPrice"
-                     placeholder="Để trống hoặc 0 nếu không sale"
+                     [placeholder]="t.editSalePlaceholder"
                      class="w-full border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C] bg-white" />
               <span class="absolute right-3 top-2 text-xs text-[#7A6870] pointer-events-none">VND</span>
             </div>
             <div class="text-[10px] text-[#7A6870] mt-1">
-              Nhập giá cao hơn giá bán để bật nhãn SALE, hoặc để trống / 0 để huỷ giảm giá.
+              {{ t.editSaleHint }}
             </div>
           </div>
         </div>
@@ -429,27 +429,27 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-              Số lượng tồn kho
+              {{ t.stockModalLabel }}
             </label>
             <input type="number" [(ngModel)]="editingProd.stock"
-                   placeholder="VD: 20"
+                   [placeholder]="t.stockPlaceholder"
                    class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C]" />
           </div>
 
           <div>
             <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-              Danh mục
+              {{ t.categoryLabel }}
             </label>
             <select [(ngModel)]="editingProd.category"
                     class="mt-1 w-full border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C] bg-white">
-              <option *ngFor="let c of categoriesList" [value]="c.slug">{{ c.translations?.[0]?.name || c.name }}</option>
+              <option *ngFor="let c of categoriesList" [value]="c.slug">{{ getCatOptionName(c) }}</option>
             </select>
           </div>
 
           <!-- Dịp tặng dropdown -->
           <div class="relative">
             <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-              Dịp tặng
+              {{ t.occasionLabel }}
             </label>
             <button type="button" 
                     (click)="toggleEditOccDropdown($event)"
@@ -474,7 +474,7 @@
                        [checked]="editingProd.occasions?.includes(occ.slug)" 
                        (change)="toggleEditOccasion(occ.slug)" 
                        class="accent-[#8B4A5C] rounded">
-                <span class="text-[#2C1A2E] font-medium">{{ occ.translations?.[0]?.name || occ.name }}</span>
+                <span class="text-[#2C1A2E] font-medium">{{ getOccOptionName(occ) }}</span>
               </label>
             </div>
           </div>
@@ -483,11 +483,11 @@
         <!-- Ảnh sản phẩm -->
         <div>
           <label class="text-xs font-semibold text-[#7A6870] uppercase tracking-wide">
-            URL hình ảnh sản phẩm
+            {{ t.imageUrlLabel }}
           </label>
           <div class="flex items-center gap-4 mt-1.5">
             <input type="text" [(ngModel)]="editingProd.img"
-                   placeholder="Dán link ảnh https://..."
+                   [placeholder]="t.imageUrlPlaceholder"
                    class="flex-1 border border-[#DDD4CC] rounded-xl px-3.5 py-2 text-sm text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C]" />
             <div class="w-14 h-14 rounded-xl overflow-hidden bg-[#F3ECE7] border border-[#DDD4CC] flex-shrink-0 flex items-center justify-center shadow-2xs">
               <img *ngIf="editingProd.img" [src]="editingProd.img" alt="Preview" class="w-full h-full object-cover" />
@@ -499,9 +499,9 @@
         <!-- Trạng thái kinh doanh -->
         <div class="flex items-center justify-between p-3.5 bg-[#FAF7F2] rounded-xl border border-[#EDE5DF]">
           <div>
-            <div class="text-sm font-semibold text-[#2C1A2E]">Trạng thái kinh doanh</div>
+            <div class="text-sm font-semibold text-[#2C1A2E]">{{ t.statusSectionTitle }}</div>
             <div class="text-xs text-[#7A6870]">
-              {{ editingProd.active ? 'Sản phẩm đang được mở bán trên website' : 'Tạm ẩn sản phẩm, khách hàng không thể đặt mua' }}
+              {{ editingProd.active ? t.statusOnDesc : t.statusOffDesc }}
             </div>
           </div>
           <button type="button" 
@@ -520,7 +520,7 @@
         <button (click)="closeEditModal()" 
                 type="button"
                 class="px-5 py-2.5 text-sm font-medium text-[#7A6870] hover:text-[#2C1A2E] border border-[#DDD4CC] hover:bg-white rounded-xl transition-colors cursor-pointer">
-          Huỷ bỏ
+          {{ t.cancelModalBtn }}
         </button>
         <button (click)="saveEditProduct()" 
                 [disabled]="isSavingEdit"
@@ -533,7 +533,7 @@
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
-          <span>{{ isSavingEdit ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
+          <span>{{ isSavingEdit ? t.savingBtn : t.saveChangesBtn }}</span>
         </button>
       </div>
 
@@ -555,14 +555,14 @@
             🔥
           </div>
           <div>
-            <h3 class="font-serif text-lg font-bold leading-tight">Cài đặt giảm giá (Sale)</h3>
-            <p class="text-xs text-rose-200/70 mt-0.5">Tạo khuyến mãi nổi bật trên cửa hàng</p>
+            <h3 class="font-serif text-lg font-bold leading-tight">{{ t.saleModalTitle }}</h3>
+            <p class="text-xs text-rose-200/70 mt-0.5">{{ t.saleModalSub }}</p>
           </div>
         </div>
         <button (click)="closeSaleModal()" 
                 type="button"
                 class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer text-lg font-bold"
-                title="Đóng">
+                [title]="t.closeTitle">
           ✕
         </button>
       </div>
@@ -573,13 +573,13 @@
         <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-[#FAF7F2] border border-[#EDE5DF]">
           <img [src]="saleProduct.img"
                (error)="onImgError($event)"
-               [alt]="saleProduct.nameVi"
+               [alt]="getProductPrimaryName(saleProduct)"
                class="w-14 h-14 rounded-xl object-cover bg-white border border-[#DDD4CC] flex-shrink-0" />
           <div class="min-w-0 flex-1">
-            <h4 class="text-sm font-bold text-[#2C1A2E] truncate leading-snug">{{ saleProduct.nameVi }}</h4>
-            <div *ngIf="saleProduct.nameKo" class="text-xs text-[#7A6870] truncate mt-0.5">{{ saleProduct.nameKo }}</div>
+            <h4 class="text-sm font-bold text-[#2C1A2E] truncate leading-snug">{{ getProductPrimaryName(saleProduct) }}</h4>
+            <div class="text-xs text-[#7A6870] truncate mt-0.5">{{ getProductSecondaryName(saleProduct) }}</div>
             <div class="mt-1 flex items-center gap-2 text-xs">
-              <span class="text-[#7A6870]">Giá bán hiện tại:</span>
+              <span class="text-[#7A6870]">{{ t.currentPriceLabel }}</span>
               <span class="font-bold text-[#8B4A5C] text-sm tabular-nums">{{ fmt(saleProduct.price) }}đ</span>
             </div>
           </div>
@@ -588,7 +588,7 @@
         <!-- Quick % Preset Buttons -->
         <div>
           <label class="block text-xs font-semibold text-[#7A6870] uppercase tracking-wider mb-2">
-            Chọn nhanh mức giảm giá (%)
+            {{ t.quickPresetLabel }}
           </label>
           <div class="grid grid-cols-6 gap-1.5">
             <button *ngFor="let pct of [10, 15, 20, 25, 30, 50]"
@@ -606,19 +606,19 @@
         <!-- Original Price Input -->
         <div>
           <label class="block text-xs font-semibold text-[#7A6870] uppercase tracking-wider mb-1.5">
-            Giá gốc niêm yết (trước giảm) <span class="text-rose-500">*</span>
+            {{ t.listedOrigPriceLabel }} <span class="text-rose-500">*</span>
           </label>
           <div class="relative">
             <input type="number"
                    [(ngModel)]="saleOriginalPrice"
-                   placeholder="Nhập giá gốc..."
+                   [placeholder]="t.listedOrigPlaceholder"
                    class="w-full bg-white border border-[#DDD4CC] rounded-xl px-3.5 py-2.5 text-base font-semibold text-[#2C1A2E] focus:outline-none focus:border-[#8B4A5C] focus:ring-2 focus:ring-[#8B4A5C]/15 tabular-nums pr-12" />
             <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#7A6870] pointer-events-none">
               VNĐ
             </span>
           </div>
           <p class="text-[11px] text-[#7A6870] mt-1.5">
-            Giá gốc phải lớn hơn giá bán hiện tại ({{ fmt(saleProduct.price) }}đ) để kích hoạt giảm giá.
+            {{ t.listedOrigHint }} ({{ fmt(saleProduct.price) }}đ)
           </p>
         </div>
 
@@ -628,13 +628,13 @@
                ? 'bg-rose-50/70 border-rose-200' 
                : 'bg-gray-50 border-gray-200'">
           <div class="flex items-center justify-between text-xs font-medium">
-            <span class="text-[#7A6870]">Hiển thị ngoài trang bán hàng:</span>
+            <span class="text-[#7A6870]">{{ t.storePreviewLabel }}</span>
             <span *ngIf="saleOriginalPrice && saleOriginalPrice > saleProduct.price" 
                   class="font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-full text-[11px]">
-              🔥 Giảm {{ getDiscountPercent(saleProduct.price, saleOriginalPrice) }}%
+              🔥 {{ t.discountBadgePrefix }} {{ getDiscountPercent(saleProduct.price, saleOriginalPrice) }}%
             </span>
             <span *ngIf="!saleOriginalPrice || saleOriginalPrice <= saleProduct.price" class="text-gray-400 italic">
-              Chưa thiết lập
+              {{ t.notSetLabel }}
             </span>
           </div>
           
@@ -648,7 +648,7 @@
             </span>
             <span *ngIf="saleOriginalPrice && saleOriginalPrice > saleProduct.price" 
                   class="text-xs font-semibold text-emerald-600 ml-auto">
-              Tiết kiệm {{ fmt(saleOriginalPrice - saleProduct.price) }}đ
+              {{ t.savePrefix }} {{ fmt(saleOriginalPrice - saleProduct.price) }}đ
             </span>
           </div>
         </div>
@@ -663,7 +663,7 @@
                   (click)="removeSale()"
                   [disabled]="isSavingSale"
                   class="px-3.5 py-2 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-100/60 rounded-xl transition-colors cursor-pointer disabled:opacity-50">
-            Huỷ giảm giá
+            {{ t.removeSaleBtn }}
           </button>
         </div>
 
@@ -671,7 +671,7 @@
           <button type="button"
                   (click)="closeSaleModal()"
                   class="px-4 py-2 rounded-xl text-xs font-semibold text-[#7A6870] hover:text-[#2C1A2E] hover:bg-white border border-[#DDD4CC] transition-colors cursor-pointer">
-            Đóng
+            {{ t.closeBtn }}
           </button>
           <button type="button"
                   (click)="saveSale()"
@@ -680,7 +680,7 @@
             <svg *ngIf="isSavingSale" class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
-            <span>{{ isSavingSale ? 'Đang lưu...' : 'Lưu giảm giá' }}</span>
+            <span>{{ isSavingSale ? t.savingBtn : t.saveSaleBtn }}</span>
           </button>
         </div>
       </div>

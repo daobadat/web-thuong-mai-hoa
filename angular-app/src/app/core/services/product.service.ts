@@ -145,20 +145,24 @@ export class ProductService {
   private mapBackendProduct(p: BackendProduct): Product {
     const vi = p.translations?.find(t => t.language_code === 'vi');
     const ko = p.translations?.find(t => t.language_code === 'ko');
+    const en = p.translations?.find(t => t.language_code === 'en');
+    const anyTrans = p.translations?.[0];
+    const fallbackName = vi?.name?.trim() || en?.name?.trim() || anyTrans?.name?.trim() || p.sku;
+    const fallbackDesc = vi?.description || en?.description || anyTrans?.description || '';
 
     return {
       id: p.id.toString(),
-      nameVi: vi?.name || p.sku,
-      nameKo: ko?.name || '',
+      nameVi: vi?.name?.trim() || fallbackName,
+      nameKo: ko?.name?.trim() || fallbackName,
       price: Number(p.base_price),
       originalPrice: p.original_price ? Number(p.original_price) : undefined,
       occasions: p.occasions ? p.occasions.map(o => o.slug).filter(Boolean) : [],
       category: p.category?.slug || '',  // Lưu slug gốc từ DB
       img: p.images && p.images.length > 0 ? p.images[0].url : 'https://images.unsplash.com/photo-1680563094046-5d846e2c59d1?w=500&h=620&fit=crop&auto=format',
-      descVi: vi?.description || '',
-      descKo: ko?.description || '',
+      descVi: fallbackDesc,
+      descKo: ko?.description?.trim() || fallbackDesc,
       meaningVi: vi?.flower_meaning || '',
-      meaningKo: ko?.flower_meaning || '',
+      meaningKo: ko?.flower_meaning?.trim() || vi?.flower_meaning || '',
       isPopular: Number(p.avg_rating || 0) > 4.5 || Math.random() > 0.7,
       isNew: p.created_at ? (Date.now() - new Date(p.created_at).getTime()) < 30 * 24 * 60 * 60 * 1000 : false,
       createdAt: p.created_at ? new Date(p.created_at).getTime() : 0,

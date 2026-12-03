@@ -93,7 +93,7 @@
     <!-- Main Floating Action Button (FAB) -->
     <button
       (click)="chatService.toggleChat()"
-      [attr.aria-label]="chatService.isOpen() ? 'Đóng chat' : 'Mở chat AI'"
+      [attr.aria-label]="chatService.isOpen() ? (langService.currentLang() === 'ko' ? '채팅 닫기' : 'Đóng chat') : (langService.currentLang() === 'ko' ? 'AI 채팅 열기' : 'Mở chat AI')"
       class="relative w-14 h-14 rounded-full bg-gradient-to-tr from-[#551E26] via-[#6E2A34] to-[#8C3A46] text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer border-2 border-white/40 focus:outline-none"
     >
       <!-- Ripple ring animation -->
@@ -139,6 +139,7 @@
 <!-- AI Chat Window -->
 <div
   *ngIf="chatService.isOpen()"
+  [ngClass]="langService.currentLang() === 'ko' ? 'font-display-ko' : ''"
   class="fixed bottom-24 right-4 sm:right-6 w-[calc(100vw-32px)] sm:w-[420px] h-[600px] max-h-[calc(100vh-120px)] bg-[#FDFBF7] rounded-2xl shadow-2xl border border-[#E4D9C8] flex flex-col z-50 overflow-hidden animate-slide-up"
 >
   <!-- Window Header -->
@@ -226,7 +227,7 @@
                 <!-- Product Thumbnail -->
                 <img
                   [src]="prod.img || 'https://images.unsplash.com/photo-1680563094046-5d846e2c59d1?w=500&h=620&fit=crop&auto=format'"
-                  [alt]="prod.nameVi"
+                  [alt]="langService.currentLang() === 'ko' && prod.nameKo ? prod.nameKo : prod.nameVi"
                   class="w-16 h-16 object-cover rounded-lg flex-shrink-0 group-hover:scale-105 transition-transform duration-300"
                 />
 
@@ -290,12 +291,12 @@
   </div>
 
   <!-- Quick Suggestions Bar (Pills) -->
-  <div *ngIf="chatService.suggestions().length > 0" class="px-3 py-2 bg-[#F4EDE3]/80 border-t border-[#E4D9C8]/60 overflow-x-auto no-scrollbar flex items-center gap-1.5">
+  <div *ngIf="chatService.suggestions().length > 0" class="px-3 py-2 bg-[#F4EDE3]/80 border-t border-[#E4D9C8]/60 flex flex-wrap items-center gap-1.5">
     <button
       *ngFor="let s of chatService.suggestions()"
       (click)="handleSelectSuggestion(s.prompt)"
       [disabled]="chatService.isLoading()"
-      class="px-2.5 py-1 bg-white hover:bg-[#6E2A34] hover:text-white text-[#2B2A26] rounded-full text-[11px] font-medium border border-[#E4D9C8] transition-all whitespace-nowrap cursor-pointer flex-shrink-0 disabled:opacity-50"
+      class="px-2.5 py-1 bg-white hover:bg-[#6E2A34] hover:text-white text-[#2B2A26] rounded-full text-[11px] font-medium border border-[#E4D9C8] transition-all cursor-pointer disabled:opacity-50"
     >
       {{ s.label }}
     </button>
@@ -317,7 +318,7 @@
         (click)="handleSend()"
         [disabled]="!inputText.trim() || chatService.isLoading()"
         class="w-10 h-10 rounded-xl bg-[#6E2A34] hover:bg-[#551E26] disabled:bg-gray-200 disabled:text-gray-400 text-white flex items-center justify-center transition-all cursor-pointer shadow-sm disabled:cursor-not-allowed flex-shrink-0"
-        title="Gửi"
+        [title]="langService.currentLang() === 'ko' ? '전송' : 'Gửi'"
       >
         <svg class="w-4 h-4 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />

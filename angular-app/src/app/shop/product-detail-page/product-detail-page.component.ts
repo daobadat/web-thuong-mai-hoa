@@ -49,7 +49,7 @@ export class ProductDetailPageComponent implements OnInit {
   }
 
   getProductName(p: Product): string {
-    return this.vi ? p.nameVi : p.nameKo;
+    return this.vi ? (p.nameVi || p.nameKo) : (p.nameKo || p.nameVi);
   }
 
   formatPrice(n: number): string {

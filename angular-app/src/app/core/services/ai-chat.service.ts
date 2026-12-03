@@ -1,4 +1,4 @@
-import { Injectable, signal, inject } from '@angular/core';
+import { Injectable, signal, inject, effect, untracked } from '@angular/core';
 import { ApiService } from './api.service';
 import { LangService } from './lang.service';
 
@@ -40,19 +40,34 @@ export class AiChatService {
 
   constructor() {
     this.initWelcomeMessage();
-    this.loadSuggestions();
+    effect(() => {
+      const lang = this.langService.currentLang();
+      untracked(() => {
+        this.updateWelcomeMessageLanguage(lang === 'ko');
+        this.loadSuggestions(lang);
+      });
+    });
+  }
+
+  private getWelcomeText(isKo: boolean): string {
+    return isKo
+      ? '안녕하세요! KFlower AI 어시스턴트입니다 🌸\n어떤 특별한 날을 위해 꽃을 찾고 계신가요? 생일, 기념일, 개업 축하 등 원하시는 스타일이나 예산을 편하게 말씀해 주세요!'
+      : 'Xin chào! Em là trợ lý KFlower AI 🌸\nAnh/chị đang tìm hoa cho dịp đặc biệt nào ạ? Hãy chia sẻ về dịp tặng (sinh nhật, tình yêu, khai trương...), sở thích hoặc ngân sách để em tư vấn mẫu hoa đẹp nhất nhé!';
+  }
+
+  private updateWelcomeMessageLanguage(isKo: boolean) {
+    const welcomeText = this.getWelcomeText(isKo);
+    this.messages.update(msgs =>
+      msgs.map(m => (m.id.startsWith('welcome-') ? { ...m, text: welcomeText } : m))
+    );
   }
 
   public initWelcomeMessage() {
     const isKo = this.langService.currentLang() === 'ko';
-    const welcomeText = isKo
-      ? '안녕하세요! KFlower AI 어시스턴트입니다 🌸\n어떤 특별한 날을 위해 꽃을 찾고 계신가요? 생일, 기념일, 개업 축하 등 원하시는 스타일이나 예산을 편하게 말씀해 주세요!'
-      : 'Xin chào! Em là trợ lý KFlower AI 🌸\nAnh/chị đang tìm hoa cho dịp đặc biệt nào ạ? Hãy chia sẻ về dịp tặng (sinh nhật, tình yêu, khai trương...), sở thích hoặc ngân sách để em tư vấn mẫu hoa đẹp nhất nhé!';
-
     const initialMessage: ChatMessage = {
       id: 'welcome-' + Date.now(),
       role: 'assistant',
-      text: welcomeText,
+      text: this.getWelcomeText(isKo),
       time: this.getCurrentTimeString(),
     };
 
@@ -76,8 +91,7 @@ export class AiChatService {
     this.isOpen.set(false);
   }
 
-  public loadSuggestions() {
-    const lang = this.langService.currentLang();
+  public loadSuggestions(lang: 'vi' | 'ko' = this.langService.currentLang()) {
     this.api.get<any>('/chat/suggestions', { lang }).subscribe({
       next: (res) => {
         if (res.data) {
@@ -90,14 +104,15 @@ export class AiChatService {
           this.suggestions.set([
             { label: '🌸 생일 축하 꽃 추천', prompt: '생일 축하용으로 인기 있는 꽃 추천해 줘' },
             { label: '💖 여자친구 꽃 선물', prompt: '여자친구에게 선물할 로맨틱한 꽃 추천해 줘' },
-            { label: '💰 50만동 이하 꽃', prompt: '50만동 이하 예쁜 꽃다발 추천해 줘' },
-            { label: '🚚 배송 안내', prompt: '배송 소요 시간과 정책 알려줘' },
+            { label: '💰 50만동 이하 예쁜 꽃', prompt: '50만동 이하 예쁜 꽃다발 추천해 줘' },
+            { label: '🎉 개업 축하 화환', prompt: '개업 축하용 화환이나 화구니 추천해 줘' },
+            { label: '🚚 배송 정책 및 소요 시간', prompt: '배송 소요 시간과 정책 알려줘' },
           ]);
         } else {
           this.suggestions.set([
             { label: '🌸 Tư vấn hoa sinh nhật', prompt: 'Gợi ý cho mình mẫu hoa tặng sinh nhật đẹp và ý nghĩa nhé' },
-            { label: '💖 Hoa tặng bạn gái', prompt: 'Mình muốn tìm bó hoa lãng mạn tặng người yêu' },
-            { label: '💰 Hoa dưới 500k', prompt: 'Shop có mẫu hoa nào giá dưới 500k không?' },
+            { label: '💖 Hoa tặng người yêu', prompt: 'Mình muốn tìm bó hoa lãng mạn tặng người yêu' },
+            { label: '💰 Hoa đẹp dưới 500k', prompt: 'Shop có mẫu hoa nào giá dưới 500k không?' },
             { label: '🎉 Hoa khai trương', prompt: 'Tư vấn kệ hoa mừng khai trương đối tác' },
             { label: '🚚 Phí ship & giao hàng', prompt: 'Giao hoa mất bao lâu và phí ship tính thế nào?' },
           ]);
@@ -138,7 +153,11 @@ export class AiChatService {
         const assistantMsg: ChatMessage = {
           id: 'ai-' + Date.now(),
           role: 'assistant',
-          text: data?.reply || 'Em đã nhận được yêu cầu ạ! Anh/chị xem qua các mẫu hoa dưới đây nhé:',
+          text:
+            data?.reply ||
+            (lang === 'ko'
+              ? '요청을 접수했습니다! 아래 추천 꽃 상품을 확인해 보세요:'
+              : 'Em đã nhận được yêu cầu ạ! Anh/chị xem qua các mẫu hoa dưới đây nhé:'),
           time: this.getCurrentTimeString(),
           products: data?.recommendedProducts || []
         };

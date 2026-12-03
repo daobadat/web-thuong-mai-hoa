@@ -169,6 +169,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   }
 
   getProductName(p: Product): string {
-    return this.langService.currentLang() === 'ko' ? p.nameKo : p.nameVi;
+    return this.langService.currentLang() === 'ko' ? (p.nameKo || p.nameVi) : (p.nameVi || p.nameKo);
   }
 }

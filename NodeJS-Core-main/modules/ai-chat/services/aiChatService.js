@@ -105,7 +105,7 @@ Nhiệm vụ của bạn:
 5. Phong cách trả lời:
    - Lịch sự, ấm áp, tươi vui, dùng biểu tượng cảm xúc (🌸, 💐, 🌹, ✨) nhẹ nhàng tinh tế.
    - Ngắn gọn, súc tích, đi thẳng vào trọng tâm, không lan man quá dài.
-   - Ngôn ngữ: Nếu khách hỏi bằng tiếng Việt -> trả lời tiếng Việt chuẩn. Nếu khách hỏi bằng tiếng Hàn -> trả lời bằng tiếng Hàn (한국어). Nếu hỏi tiếng Anh -> trả lời tiếng Anh.
+   - Ngôn ngữ giao diện hiện tại của khách: ${lang === "ko" ? "Tiếng Hàn (한국어) — hãy ưu tiên trả lời bằng tiếng Hàn tự nhiên, lịch sự trừ khi khách chủ động hỏi bằng ngôn ngữ khác" : "Tiếng Việt"}. Nếu khách hỏi bằng tiếng Việt -> trả lời tiếng Việt chuẩn. Nếu khách hỏi bằng tiếng Hàn -> trả lời bằng tiếng Hàn (한국어). Nếu hỏi tiếng Anh -> trả lời tiếng Anh.
 
 DANH SÁCH HOA HIỆN CÓ CỦA CỬA HÀNG:
 ${catalogSummary}
@@ -115,7 +115,7 @@ ${catalogSummary}
   /**
    * Gọi Google Gemini API
    */
-  async callGeminiApi(apiKey, systemPrompt, userMessage, history = []) {
+  async callGeminiApi(apiKey, systemPrompt, userMessage, history = [], lang = "vi") {
     // Model Gemini 1.5 flash hoặc 2.0 flash
     const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -123,14 +123,22 @@ ${catalogSummary}
     // Chuyển đổi lịch sử chat cho Gemini format
     const contents = [];
 
+    const isKo = lang === "ko" || /[\uAC00-\uD7AF]/.test(userMessage || "");
+    const starterPrompt = isKo
+      ? `${systemPrompt}\n\n대화를 시작합니다. 한국어로 인사하고 요청을 들어주세요.`
+      : `${systemPrompt}\n\nBắt đầu cuộc trò chuyện. Hãy chào và lắng nghe yêu cầu của tôi.`;
+    const starterReply = isKo
+      ? "안녕하세요! KFlower AI 어시스턴트입니다. 오늘 어떤 특별한 날을 위한 예쁜 꽃을 찾고 계신가요? 🌸"
+      : "Dạ em chào anh/chị! Em là trợ lý KFlower AI. Hôm nay anh/chị đang tìm mẫu hoa xinh đẹp cho dịp đặc biệt nào ạ? 🌸";
+
     // System instruction được truyền qua systemInstruction hoặc turn đầu tiên
     contents.push({
       role: "user",
-      parts: [{ text: systemPrompt + "\n\nBắt đầu cuộc trò chuyện. Hãy chào và lắng nghe yêu cầu của tôi." }],
+      parts: [{ text: starterPrompt }],
     });
     contents.push({
       role: "model",
-      parts: [{ text: "Dạ em chào anh/chị! Em là trợ lý KFlower AI. Hôm nay anh/chị đang tìm mẫu hoa xinh đẹp cho dịp đặc biệt nào ạ? 🌸" }],
+      parts: [{ text: starterReply }],
     });
 
     // Thêm các lượt chat trước (nếu có, tối đa 6 tin nhắn gần nhất)
@@ -315,7 +323,7 @@ ${catalogSummary}
     } else {
       try {
         const systemPrompt = this.buildSystemPrompt(catalog, lang);
-        const rawReply = await this.callGeminiApi(apiKey, systemPrompt, cleanMessage, history);
+        const rawReply = await this.callGeminiApi(apiKey, systemPrompt, cleanMessage, history, lang);
 
         // Phân tích [RECOMMENDED_IDS: ...] nếu Gemini trả về
         let cleanReply = rawReply;
@@ -347,12 +355,10 @@ ${catalogSummary}
         }
 
         // Nếu vẫn chưa có và người dùng đang hỏi tìm mua hoa, lấy 2-3 sản phẩm phù hợp
+        const lowerMsg = cleanMessage.toLowerCase();
         if (
           recommendedProducts.length === 0 &&
-          (cleanMessage.toLowerCase().includes("hoa") ||
-            cleanMessage.toLowerCase().includes("mua") ||
-            cleanMessage.toLowerCase().includes("tặng") ||
-            cleanMessage.toLowerCase().includes("giá"))
+          ["hoa", "mua", "tặng", "giá", "꽃", "추천", "선물", "가격"].some((kw) => lowerMsg.includes(kw))
         ) {
           recommendedProducts = catalog.slice(0, 3);
         }
