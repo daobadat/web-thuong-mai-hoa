@@ -8,27 +8,32 @@ describe('Order & Payment Integration Tests', () => {
 
   beforeAll(async () => {
     const custRes = await request(app).post('/api/auth/login').send({
-      email: 'customer@gmail.com', password: 'password',
+      email: 'customer@gmail.com', password: '123456',
     });
     if (custRes.statusCode === 200) customerToken = custRes.body.data.token;
 
     const adminRes = await request(app).post('/api/auth/login').send({
-      email: 'admin@flowershop.com', password: 'password',
+      email: 'admin@flowershop.com', password: '123456',
     });
     if (adminRes.statusCode === 200) adminToken = adminRes.body.data.token;
 
     const staffRes = await request(app).post('/api/auth/login').send({
-      email: 'staff@flowershop.com', password: 'password',
+      email: 'staff@flowershop.com', password: '123456',
     });
     if (staffRes.statusCode === 200) staffToken = staffRes.body.data.token;
   });
 
   // ── TC-ORDER-01: Checkout khi giỏ hàng trống ──
   it('TC-ORDER-01: should reject checkout with empty cart', async () => {
-    if (!customerToken) return;
+    const emptyReg = await request(app).post('/api/auth/register').send({
+      email: `empty_cart_${Date.now()}@example.com`,
+      password: 'password123',
+      full_name: 'Empty Cart User',
+    });
+    const emptyToken = emptyReg.body?.data?.token;
     const res = await request(app)
       .post('/api/orders/checkout')
-      .set('Authorization', `Bearer ${customerToken}`)
+      .set('Authorization', `Bearer ${emptyToken}`)
       .send({
         recipient_name: 'Nguyen Van A',
         recipient_phone: '0901234567',
@@ -55,7 +60,6 @@ describe('Order & Payment Integration Tests', () => {
 
   // ── TC-ORDER-03: Xem đơn hàng của tôi ──
   it('TC-ORDER-03: should list my orders', async () => {
-    if (!customerToken) return;
     const res = await request(app)
       .get('/api/orders/my-orders')
       .set('Authorization', `Bearer ${customerToken}`);
@@ -66,7 +70,6 @@ describe('Order & Payment Integration Tests', () => {
 
   // ── TC-ORDER-04: Khách không xem được toàn bộ đơn ──
   it('TC-ORDER-04: should reject listing all orders by customer', async () => {
-    if (!customerToken) return;
     const res = await request(app)
       .get('/api/orders')
       .set('Authorization', `Bearer ${customerToken}`);
@@ -76,7 +79,6 @@ describe('Order & Payment Integration Tests', () => {
 
   // ── TC-ORDER-05: Admin/Staff xem toàn bộ đơn ──
   it('TC-ORDER-05: should allow admin to list all orders', async () => {
-    if (!adminToken) return;
     const res = await request(app)
       .get('/api/orders')
       .set('Authorization', `Bearer ${adminToken}`);
@@ -87,7 +89,6 @@ describe('Order & Payment Integration Tests', () => {
 
   // ── TC-ORDER-06: Khách không cập nhật trạng thái đơn ──
   it('TC-ORDER-06: should reject status update by customer', async () => {
-    if (!customerToken) return;
     const res = await request(app)
       .put('/api/orders/any-order-id/status')
       .set('Authorization', `Bearer ${customerToken}`)
@@ -121,7 +122,6 @@ describe('Order & Payment Integration Tests', () => {
 
   // ── TC-PAY-02: Polling trạng thái đơn không tồn tại ──
   it('TC-PAY-02: should return 404 for non-existent order status', async () => {
-    if (!customerToken) return;
     const res = await request(app)
       .get('/api/payments/status/FLW-NONEXISTENT')
       .set('Authorization', `Bearer ${customerToken}`);
@@ -195,5 +195,40 @@ describe('Order & Payment Integration Tests', () => {
       spy.mockRestore();
       void orderService;
     }
+  });
+
+  // ── TC-ORDER-11: Checkout bỏ qua shipping_fee & discount_amount giả mạo từ client ──
+  it('TC-ORDER-11: should compute shipping_fee and ignore tampered discount_amount from client', async () => {
+    const prodRes = await request(app).get('/api/products?limit=1');
+    const prod = prodRes.body?.data?.products?.[0];
+    expect(prod).toBeTruthy();
+
+    const reg = await request(app).post('/api/auth/register').send({
+      email: `tamper_${Date.now()}@example.com`,
+      password: 'password123',
+      full_name: 'Tamper Test',
+    });
+    const token = reg.body?.data?.token;
+    expect(token).toBeTruthy();
+
+    const res = await request(app)
+      .post('/api/orders/checkout')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        recipient_name: 'Tamper Receiver',
+        recipient_phone: '0909888777',
+        delivery_address: '123 Test Street',
+        payment_method: 'cod',
+        shipping_fee: 0,
+        discount_amount: 9999999,
+        items: [{ product_id: prod.id, quantity: 1 }],
+      });
+
+    expect(res.statusCode).toBe(200);
+    const subtotal = Number(prod.base_price);
+    const expectedShipping = subtotal >= 800000 ? 0 : 35000;
+    expect(Number(res.body.data.discount_amount)).toBe(0);
+    expect(Number(res.body.data.shipping_fee)).toBe(expectedShipping);
+    expect(Number(res.body.data.total_amount)).toBe(subtotal + expectedShipping);
   });
 });

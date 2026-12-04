@@ -147,4 +147,19 @@ describe('Auth Module Integration Tests', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.data).toHaveProperty('clientId');
   });
+
+  // ── TC-AUTH-14: Đăng ký không cho phép nâng quyền (role escalation) ──
+  it('TC-AUTH-14: should force role=customer even if client sends role=admin on register', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: `role_esc_${Date.now()}@example.com`,
+        password: 'password123',
+        full_name: 'Role Escalation Test',
+        role: 'admin',
+      });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.user.role).toBe('customer');
+  });
 });

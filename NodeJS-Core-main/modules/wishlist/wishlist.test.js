@@ -39,9 +39,7 @@ describe('Wishlist Module Integration Tests', () => {
   });
 
   // ── TC-WISH-03: Thêm sản phẩm vào wishlist ──
-  it('TC-WISH-03: should add product to wishlist', async () => {
-    if (!productId) return;
-    const res = await request(app)
+  it('TC-WISH-03: should add product to wishlist', async () => {    const res = await request(app)
       .post(`/api/wishlist/${productId}`)
       .set('Authorization', `Bearer ${userToken}`);
 
@@ -51,9 +49,7 @@ describe('Wishlist Module Integration Tests', () => {
   });
 
   // ── TC-WISH-04: Thêm trùng sản phẩm vào wishlist ──
-  it('TC-WISH-04: should handle adding duplicate product to wishlist gracefully', async () => {
-    if (!productId) return;
-    const res = await request(app)
+  it('TC-WISH-04: should handle adding duplicate product to wishlist gracefully', async () => {    const res = await request(app)
       .post(`/api/wishlist/${productId}`)
       .set('Authorization', `Bearer ${userToken}`);
 
@@ -76,9 +72,7 @@ describe('Wishlist Module Integration Tests', () => {
   });
 
   // ── TC-WISH-06: Xóa sản phẩm khỏi wishlist ──
-  it('TC-WISH-06: should remove product from wishlist', async () => {
-    if (!productId) return;
-    const res = await request(app)
+  it('TC-WISH-06: should remove product from wishlist', async () => {    const res = await request(app)
       .delete(`/api/wishlist/${productId}`)
       .set('Authorization', `Bearer ${userToken}`);
 

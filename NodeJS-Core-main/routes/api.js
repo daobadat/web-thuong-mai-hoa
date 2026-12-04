@@ -235,6 +235,7 @@ router.group("/payments", (router) => {
   // ── VNPay ──
   router.post("/vnpay-create", middlewares([authenticated]), paymentController.vnpayCreate);
   router.get("/vnpay-return", paymentController.vnpayReturn);
+  router.get("/vnpay-ipn", paymentController.vnpayIpn);
 
   // ── Poll trạng thái ──
   router.get("/status/:orderNumber", middlewares([authenticated]), paymentController.status);
@@ -251,7 +252,7 @@ router.group("/chat", (router) => {
 // =====================================================================
 // ADMIN ANALYTICS - /admin/stats
 // =====================================================================
-router.group("/admin", middlewares([authenticated, role("admin", "staff")]), (router) => {
+router.group("/admin", middlewares([authenticated, role("admin")]), (router) => {
   router.get("/stats", analyticsController.getStats);
 });
 

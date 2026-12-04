@@ -21,7 +21,7 @@ describe('User Module Integration Tests', () => {
 
     const adminRes = await request(app).post('/api/auth/login').send({
       email: 'admin@flowershop.com',
-      password: 'password',
+      password: '123456',
     });
     if (adminRes.statusCode === 200) {
       adminToken = adminRes.body.data.token;
@@ -116,9 +116,7 @@ describe('User Module Integration Tests', () => {
   });
 
   // ── TC-USER-08: Cập nhật địa chỉ ──
-  it('TC-USER-08: should update an existing address', async () => {
-    if (!createdAddressId) return;
-    const res = await request(app)
+  it('TC-USER-08: should update an existing address', async () => {    const res = await request(app)
       .put(`/api/user/addresses/${createdAddressId}`)
       .set('Authorization', `Bearer ${userToken}`)
       .send({ recipient_name: 'Nguyen Van B' });
@@ -128,9 +126,7 @@ describe('User Module Integration Tests', () => {
   });
 
   // ── TC-USER-09: Xóa địa chỉ ──
-  it('TC-USER-09: should delete an address', async () => {
-    if (!createdAddressId) return;
-    const res = await request(app)
+  it('TC-USER-09: should delete an address', async () => {    const res = await request(app)
       .delete(`/api/user/addresses/${createdAddressId}`)
       .set('Authorization', `Bearer ${userToken}`);
 
@@ -148,9 +144,7 @@ describe('User Module Integration Tests', () => {
   });
 
   // ── TC-USER-11: Admin lấy danh sách người dùng ──
-  it('TC-USER-11: should allow admin to list all users', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-USER-11: should allow admin to list all users', async () => {    const res = await request(app)
       .get('/api/users')
       .set('Authorization', `Bearer ${adminToken}`);
 

@@ -136,6 +136,73 @@ const paymentService = {
       amount: parseFloat(vnpParams.vnp_Amount) / 100, transactionNo: vnpParams.vnp_TransactionNo, rspCode };
   },
 
+  handleVnpayIpn: async (query) => {
+    let vnpParams = { ...query };
+    const secureHash = vnpParams.vnp_SecureHash;
+    delete vnpParams.vnp_SecureHash; delete vnpParams.vnp_SecureHashType;
+    vnpParams = sortObject(vnpParams);
+    const signData = qs.stringify(vnpParams, { encode: false });
+    const signed = crypto.createHmac("sha512", process.env.VNPAY_HASH_SECRET || "")
+      .update(Buffer.from(signData, "utf-8")).digest("hex");
+    if (!secureHash || secureHash !== signed) {
+      return { RspCode: "97", Message: "Invalid Checksum" };
+    }
+
+    const orderId = vnpParams.vnp_TxnRef;
+    const vnpAmount = Number(vnpParams.vnp_Amount) / 100;
+    const rspCode = vnpParams.vnp_ResponseCode;
+    const txNo = vnpParams.vnp_TransactionNo ? String(vnpParams.vnp_TransactionNo) : null;
+
+    const t = await sequelize.transaction();
+    try {
+      const order = await Order.findOne({ where: { id: orderId }, transaction: t, lock: true });
+      if (!order) {
+        await t.rollback();
+        return { RspCode: "01", Message: "Order not found" };
+      }
+      if (Math.round(Number(order.total_amount)) !== Math.round(vnpAmount)) {
+        await t.rollback();
+        return { RspCode: "04", Message: "Invalid amount" };
+      }
+      if (order.payment_status === "paid") {
+        await t.commit();
+        return { RspCode: "02", Message: "Order already confirmed" };
+      }
+
+      if (rspCode === "00") {
+        order.payment_status = "paid";
+        if (order.status === "pending") order.status = "confirmed";
+        order.paid_at = new Date();
+        await order.save({ transaction: t });
+        await PaymentTransaction.create({
+          order_id: order.id,
+          payment_method: "vnpay",
+          provider_transaction_id: txNo,
+          amount: vnpAmount,
+          status: "success",
+          raw_response: query,
+        }, { transaction: t });
+      } else {
+        order.payment_status = "failed";
+        await order.save({ transaction: t });
+        await PaymentTransaction.create({
+          order_id: order.id,
+          payment_method: "vnpay",
+          provider_transaction_id: txNo,
+          amount: vnpAmount,
+          status: "failed",
+          raw_response: query,
+        }, { transaction: t });
+      }
+
+      await t.commit();
+      return { RspCode: "00", Message: "Confirm Success" };
+    } catch (err) {
+      await t.rollback();
+      throw err;
+    }
+  },
+
   handleWebhook: async (headers, body) => {
     const apiKey = (headers["authorization"] || headers["x-api-key"] || "").replace("Bearer ", "");
     if (!safeCompare(apiKey, process.env.WEBHOOK_API_KEY || "")) throw new Error("Invalid Webhook API Key");

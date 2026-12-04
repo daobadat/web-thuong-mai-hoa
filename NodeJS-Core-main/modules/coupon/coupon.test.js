@@ -7,12 +7,12 @@ describe('Coupon Module Integration Tests', () => {
 
   beforeAll(async () => {
     const adminRes = await request(app).post('/api/auth/login').send({
-      email: 'admin@flowershop.com', password: 'password',
+      email: 'admin@flowershop.com', password: '123456',
     });
     if (adminRes.statusCode === 200) adminToken = adminRes.body.data.token;
 
     const custRes = await request(app).post('/api/auth/login').send({
-      email: 'customer@gmail.com', password: 'password',
+      email: 'customer@gmail.com', password: '123456',
     });
     if (custRes.statusCode === 200) customerToken = custRes.body.data.token;
   });
@@ -49,9 +49,7 @@ describe('Coupon Module Integration Tests', () => {
   });
 
   // ── TC-COUPON-04: Khách hàng không được quản lý mã giảm giá ──
-  it('TC-COUPON-04: should reject coupon management by customer', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-COUPON-04: should reject coupon management by customer', async () => {    const res = await request(app)
       .get('/api/coupons')
       .set('Authorization', `Bearer ${customerToken}`);
 
@@ -59,9 +57,7 @@ describe('Coupon Module Integration Tests', () => {
   });
 
   // ── TC-COUPON-05: Admin xem danh sách mã giảm giá ──
-  it('TC-COUPON-05: should allow admin to list coupons', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-COUPON-05: should allow admin to list coupons', async () => {    const res = await request(app)
       .get('/api/coupons')
       .set('Authorization', `Bearer ${adminToken}`);
 

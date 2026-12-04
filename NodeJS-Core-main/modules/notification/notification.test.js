@@ -47,9 +47,7 @@ describe('Notification Module Integration Tests', () => {
   });
 
   // ── TC-NOTIF-03: Đánh dấu đã đọc 1 thông báo ──
-  it('TC-NOTIF-03: should mark a notification as read', async () => {
-    if (!createdNotificationId) return;
-    const res = await request(app)
+  it('TC-NOTIF-03: should mark a notification as read', async () => {    const res = await request(app)
       .put(`/api/notifications/${createdNotificationId}/read`)
       .set('Authorization', `Bearer ${userToken}`);
 
@@ -78,9 +76,7 @@ describe('Notification Module Integration Tests', () => {
   });
 
   // ── TC-NOTIF-06: Xóa thông báo ──
-  it('TC-NOTIF-06: should delete a notification', async () => {
-    if (!createdNotificationId) return;
-    const res = await request(app)
+  it('TC-NOTIF-06: should delete a notification', async () => {    const res = await request(app)
       .delete(`/api/notifications/${createdNotificationId}`)
       .set('Authorization', `Bearer ${userToken}`);
 

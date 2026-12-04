@@ -93,4 +93,14 @@ describe('Payment Module Integration Tests', () => {
 
     expect(res.statusCode).toBe(404);
   });
+
+  // ── TC-PAY-09: VNPay IPN từ chối chữ ký không hợp lệ ──
+  it('TC-PAY-09: should return RspCode 97 on invalid vnpay-ipn signature', async () => {
+    const res = await request(app)
+      .get('/api/payments/vnpay-ipn')
+      .query({ vnp_TxnRef: '00000000-0000-0000-0000-000000000000', vnp_Amount: '10000000', vnp_ResponseCode: '00', vnp_SecureHash: 'badhash' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.RspCode).toBe('97');
+  });
 });

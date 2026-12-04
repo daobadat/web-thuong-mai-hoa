@@ -10,21 +10,21 @@ describe('Product Module Integration Tests', () => {
     // Đăng nhập admin
     const adminRes = await request(app).post('/api/auth/login').send({
       email: 'admin@flowershop.com',
-      password: 'password',
+      password: '123456',
     });
     if (adminRes.statusCode === 200) adminToken = adminRes.body.data.token;
 
     // Đăng nhập staff
     const staffRes = await request(app).post('/api/auth/login').send({
       email: 'staff@flowershop.com',
-      password: 'password',
+      password: '123456',
     });
     if (staffRes.statusCode === 200) staffToken = staffRes.body.data.token;
 
     // Đăng nhập customer
     const custRes = await request(app).post('/api/auth/login').send({
       email: 'customer@gmail.com',
-      password: 'password',
+      password: '123456',
     });
     if (custRes.statusCode === 200) customerToken = custRes.body.data.token;
   });
@@ -75,9 +75,7 @@ describe('Product Module Integration Tests', () => {
   });
 
   // ── TC-PROD-07: Khách hàng không được tạo sản phẩm ──
-  it('TC-PROD-07: should reject product creation by customer (403)', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-PROD-07: should reject product creation by customer (403)', async () => {    const res = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${customerToken}`)
       .send({ sku: 'TEST-SKU', base_price: 100000 });
@@ -95,9 +93,7 @@ describe('Product Module Integration Tests', () => {
   });
 
   // ── TC-PROD-09: Khách hàng không được xóa sản phẩm ──
-  it('TC-PROD-09: should reject product deletion by customer', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-PROD-09: should reject product deletion by customer', async () => {    const res = await request(app)
       .delete('/api/products/any-id')
       .set('Authorization', `Bearer ${customerToken}`);
 
@@ -105,9 +101,7 @@ describe('Product Module Integration Tests', () => {
   });
 
   // ── TC-PROD-10: Staff không được xóa sản phẩm ──
-  it('TC-PROD-10: should reject product deletion by staff', async () => {
-    if (!staffToken) return;
-    const res = await request(app)
+  it('TC-PROD-10: should reject product deletion by staff', async () => {    const res = await request(app)
       .delete('/api/products/any-id')
       .set('Authorization', `Bearer ${staffToken}`);
 

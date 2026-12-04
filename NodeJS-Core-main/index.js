@@ -31,13 +31,6 @@ app.use(
   })
 );
 
-// Phòng chống XSS cơ bản (lọc payload req.body, req.query, req.params)
-// Bỏ qua route Google Auth vì xss-clean sẽ corrupt JWT credential token
-app.use((req, res, next) => {
-  if (req.path === '/api/auth/google') return next();
-  return xss()(req, res, next);
-});
-
 // Rate limit: chống brute force, spam API (nâng lên 1500 req / 15 min / IP để Admin và khách thao tác mượt mà)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -81,6 +74,13 @@ app.use(
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Phòng chống XSS cơ bản (đặt sau express.json/urlencoded để lọc req.body, req.query, req.params)
+// Bỏ qua route Google Auth vì xss-clean sẽ corrupt JWT credential token
+app.use((req, res, next) => {
+  if (req.path === "/api/auth/google") return next();
+  return xss()(req, res, next);
+});
 
 app.use("/api", router);
 app.use("/api-docs", swaggerUIServe, swaggerUISetup);

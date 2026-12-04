@@ -147,8 +147,8 @@ const orderService = {
         });
       }
 
-      // Áp dụng coupon nếu có
-      let discount_amount = parseFloat(data.discount_amount || 0);
+      // Áp dụng coupon nếu có (không tin discount_amount hay shipping_fee từ client)
+      let discount_amount = 0;
       let coupon_id = null;
 
       if (data.coupon_code) {
@@ -158,22 +158,31 @@ const orderService = {
         });
 
         if (coupon) {
-          coupon_id = coupon.id;
-          if (coupon.discount_type === "percentage") {
-            discount_amount = (subtotal * parseFloat(coupon.discount_value)) / 100;
-            if (coupon.max_discount_amount) {
-              discount_amount = Math.min(discount_amount, parseFloat(coupon.max_discount_amount));
-            }
-          } else {
-            discount_amount = parseFloat(coupon.discount_value);
-          }
+          const now = new Date();
+          const validStart = !coupon.valid_from || now >= new Date(coupon.valid_from);
+          const validEnd = !coupon.valid_to || now <= new Date(coupon.valid_to);
+          const validMinOrder = !coupon.min_order_amount || subtotal >= parseFloat(coupon.min_order_amount);
+          const validUsage = !coupon.usage_limit || coupon.used_count < coupon.usage_limit;
 
-          // Tăng used_count
-          await coupon.update({ used_count: coupon.used_count + 1 }, { transaction });
+          if (validStart && validEnd && validMinOrder && validUsage) {
+            coupon_id = coupon.id;
+            if (coupon.discount_type === "percentage") {
+              discount_amount = (subtotal * parseFloat(coupon.discount_value)) / 100;
+              if (coupon.max_discount_amount) {
+                discount_amount = Math.min(discount_amount, parseFloat(coupon.max_discount_amount));
+              }
+            } else {
+              discount_amount = parseFloat(coupon.discount_value);
+            }
+            discount_amount = Math.min(discount_amount, subtotal);
+
+            // Tăng used_count
+            await coupon.update({ used_count: coupon.used_count + 1 }, { transaction });
+          }
         }
       }
 
-      const shipping_fee = parseFloat(data.shipping_fee || 0);
+      const shipping_fee = subtotal >= 800000 ? 0 : 35000;
       total_amount = Math.max(0, subtotal + shipping_fee - discount_amount);
 
       const paymentMethod = data.payment_method || "bank_transfer";

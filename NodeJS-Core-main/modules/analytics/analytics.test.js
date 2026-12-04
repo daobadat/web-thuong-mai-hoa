@@ -8,7 +8,7 @@ describe('Analytics Module Integration Tests', () => {
   beforeAll(async () => {
     const adminRes = await request(app).post('/api/auth/login').send({
       email: 'admin@flowershop.com',
-      password: 'password',
+      password: '123456',
     });
     if (adminRes.statusCode === 200) adminToken = adminRes.body.data.token;
 
@@ -28,9 +28,7 @@ describe('Analytics Module Integration Tests', () => {
   });
 
   // ── TC-ANA-02: Customer không thể xem thống kê ──
-  it('TC-ANA-02: should forbid customer from viewing admin stats', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-ANA-02: should forbid customer from viewing admin stats', async () => {    const res = await request(app)
       .get('/api/admin/stats')
       .set('Authorization', `Bearer ${customerToken}`);
 
@@ -38,9 +36,7 @@ describe('Analytics Module Integration Tests', () => {
   });
 
   // ── TC-ANA-03: Admin xem thống kê mặc định ──
-  it('TC-ANA-03: should allow admin to get stats with default params', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-ANA-03: should allow admin to get stats with default params', async () => {    const res = await request(app)
       .get('/api/admin/stats')
       .set('Authorization', `Bearer ${adminToken}`);
 
@@ -50,9 +46,7 @@ describe('Analytics Module Integration Tests', () => {
   });
 
   // ── TC-ANA-04: Admin xem thống kê với months=3 và lang=ko ──
-  it('TC-ANA-04: should allow admin to get stats with months=3 and lang=ko', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-ANA-04: should allow admin to get stats with months=3 and lang=ko', async () => {    const res = await request(app)
       .get('/api/admin/stats?months=3&lang=ko')
       .set('Authorization', `Bearer ${adminToken}`);
 
@@ -61,9 +55,7 @@ describe('Analytics Module Integration Tests', () => {
   });
 
   // ── TC-ANA-05: Tham số months không hợp lệ ──
-  it('TC-ANA-05: should reject invalid months parameter', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-ANA-05: should reject invalid months parameter', async () => {    const res = await request(app)
       .get('/api/admin/stats?months=5')
       .set('Authorization', `Bearer ${adminToken}`);
 
@@ -72,9 +64,7 @@ describe('Analytics Module Integration Tests', () => {
   });
 
   // ── TC-ANA-06: Tham số lang không hợp lệ ──
-  it('TC-ANA-06: should reject invalid lang parameter', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-ANA-06: should reject invalid lang parameter', async () => {    const res = await request(app)
       .get('/api/admin/stats?lang=fr')
       .set('Authorization', `Bearer ${adminToken}`);
 

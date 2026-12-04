@@ -8,17 +8,17 @@ describe('Security & RBAC Integration Tests', () => {
 
   beforeAll(async () => {
     const adminRes = await request(app).post('/api/auth/login').send({
-      email: 'admin@flowershop.com', password: 'password',
+      email: 'admin@flowershop.com', password: '123456',
     });
     if (adminRes.statusCode === 200) adminToken = adminRes.body.data.token;
 
     const staffRes = await request(app).post('/api/auth/login').send({
-      email: 'staff@flowershop.com', password: 'password',
+      email: 'staff@flowershop.com', password: '123456',
     });
     if (staffRes.statusCode === 200) staffToken = staffRes.body.data.token;
 
     const custRes = await request(app).post('/api/auth/login').send({
-      email: 'customer@gmail.com', password: 'password',
+      email: 'customer@gmail.com', password: '123456',
     });
     if (custRes.statusCode === 200) customerToken = custRes.body.data.token;
   });
@@ -28,9 +28,7 @@ describe('Security & RBAC Integration Tests', () => {
   // ══════════════════════════════════════════════════════════════
 
   // ── TC-RBAC-01: Khách không xem thống kê ──
-  it('TC-RBAC-01: customer cannot access admin stats', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-RBAC-01: customer cannot access admin stats', async () => {    const res = await request(app)
       .get('/api/admin/stats')
       .set('Authorization', `Bearer ${customerToken}`);
 
@@ -38,9 +36,7 @@ describe('Security & RBAC Integration Tests', () => {
   });
 
   // ── TC-RBAC-02: Staff không xem thống kê ──
-  it('TC-RBAC-02: staff cannot access admin stats', async () => {
-    if (!staffToken) return;
-    const res = await request(app)
+  it('TC-RBAC-02: staff cannot access admin stats', async () => {    const res = await request(app)
       .get('/api/admin/stats')
       .set('Authorization', `Bearer ${staffToken}`);
 
@@ -48,9 +44,7 @@ describe('Security & RBAC Integration Tests', () => {
   });
 
   // ── TC-RBAC-03: Admin xem thống kê ──
-  it('TC-RBAC-03: admin can access stats', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-RBAC-03: admin can access stats', async () => {    const res = await request(app)
       .get('/api/admin/stats')
       .set('Authorization', `Bearer ${adminToken}`);
 
@@ -59,9 +53,7 @@ describe('Security & RBAC Integration Tests', () => {
   });
 
   // ── TC-RBAC-04: Khách không quản lý users ──
-  it('TC-RBAC-04: customer cannot list users', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-RBAC-04: customer cannot list users', async () => {    const res = await request(app)
       .get('/api/users')
       .set('Authorization', `Bearer ${customerToken}`);
 
@@ -69,9 +61,7 @@ describe('Security & RBAC Integration Tests', () => {
   });
 
   // ── TC-RBAC-05: Khách không quản lý danh mục ──
-  it('TC-RBAC-05: customer cannot create category', async () => {
-    if (!customerToken) return;
-    const res = await request(app)
+  it('TC-RBAC-05: customer cannot create category', async () => {    const res = await request(app)
       .post('/api/categories')
       .set('Authorization', `Bearer ${customerToken}`)
       .send({ slug: 'test-cat' });
@@ -80,9 +70,7 @@ describe('Security & RBAC Integration Tests', () => {
   });
 
   // ── TC-RBAC-06: Staff không xóa đơn hàng ──
-  it('TC-RBAC-06: staff cannot delete order', async () => {
-    if (!staffToken) return;
-    const res = await request(app)
+  it('TC-RBAC-06: staff cannot delete order', async () => {    const res = await request(app)
       .delete('/api/orders/any-id')
       .set('Authorization', `Bearer ${staffToken}`);
 
@@ -149,9 +137,7 @@ describe('Security & RBAC Integration Tests', () => {
   });
 
   // ── TC-SEC-05: Mật khẩu không được trả về trong response ──
-  it('TC-SEC-05: should never expose password_hash in login response', async () => {
-    if (!adminToken) return;
-    const res = await request(app)
+  it('TC-SEC-05: should never expose password_hash in login response', async () => {    const res = await request(app)
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${adminToken}`);
 

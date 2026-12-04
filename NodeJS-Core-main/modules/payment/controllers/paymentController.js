@@ -93,6 +93,20 @@ const paymentController = {
   },
 
   /**
+   * GET /payments/vnpay-ipn
+   * Nhận IPN server-to-server từ VNPay để cập nhật trạng thái đơn hàng
+   */
+  vnpayIpn: async (req, res) => {
+    try {
+      const result = await paymentService.handleVnpayIpn(req.query);
+      return res.status(200).json(result);
+    } catch (err) {
+      console.error("VNPay IPN error:", err.message);
+      return res.status(200).json({ RspCode: "99", Message: "Unknown error" });
+    }
+  },
+
+  /**
    * GET /payments/status/:orderNumber
    * Frontend poll trạng thái thanh toán (yêu cầu đăng nhập)
    */

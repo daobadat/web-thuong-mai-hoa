@@ -24,9 +24,7 @@ describe('Review Module Integration Tests', () => {
   });
 
   // ── TC-REV-01: Lấy danh sách đánh giá theo sản phẩm (Public) ──
-  it('TC-REV-01: should list reviews for a product', async () => {
-    if (!productId) return;
-    const res = await request(app).get(`/api/products/${productId}/reviews`);
+  it('TC-REV-01: should list reviews for a product', async () => {    const res = await request(app).get(`/api/products/${productId}/reviews`);
 
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
@@ -64,9 +62,7 @@ describe('Review Module Integration Tests', () => {
   });
 
   // ── TC-REV-05: Tạo đánh giá thành công ──
-  it('TC-REV-05: should create a product review successfully', async () => {
-    if (!productId) return;
-    const res = await request(app)
+  it('TC-REV-05: should create a product review successfully', async () => {    const res = await request(app)
       .post('/api/reviews')
       .set('Authorization', `Bearer ${userToken}`)
       .send({
@@ -82,9 +78,7 @@ describe('Review Module Integration Tests', () => {
   });
 
   // ── TC-REV-06: Xóa đánh giá của chính mình ──
-  it('TC-REV-06: should delete own review', async () => {
-    if (!createdReviewId) return;
-    const res = await request(app)
+  it('TC-REV-06: should delete own review', async () => {    const res = await request(app)
       .delete(`/api/reviews/${createdReviewId}`)
       .set('Authorization', `Bearer ${userToken}`);
 

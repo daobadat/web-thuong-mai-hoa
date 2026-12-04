@@ -20,7 +20,7 @@ const authService = {
       password_hash,
       full_name: data.full_name,
       phone: data.phone || null,
-      role: data.role || "customer",
+      role: "customer",
     });
 
     const token = jwtUtils.sign(newUser.id, newUser.role);
